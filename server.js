@@ -198,6 +198,80 @@ app.get('/quiz-editor/:quizId', (req, res) => {
   }
 });
 
+app.get('/january-availability', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'january-availability.html'));
+});
+
+app.get('/january-availability-admin', requireAuth, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'january-availability-admin.html'));
+});
+
+app.get('/api/january-availability/responses', requireAuth, async (req, res) => {
+  try {
+    const result = await getPool().query(
+      'SELECT respondent_name, respondent_email, availability, submitted_at FROM january_availability ORDER BY submitted_at DESC'
+    );
+    res.json({ responses: result.rows });
+  } catch (error) {
+    console.error('Error fetching January availability responses:', error);
+    res.status(500).json({ error: 'Could not load availability responses.' });
+  }
+});
+
+app.post('/api/january-availability', async (req, res) => {
+  try {
+    const { name, email, availability } = req.body;
+    const deadline = new Date('2026-12-15T22:59:59Z'); // 23:59 on 15 December, Europe/Berlin
+    if (Date.now() >= deadline.getTime()) {
+      return res.status(410).json({ error: 'The availability deadline has passed.' });
+    }
+    if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 120) {
+      return res.status(400).json({ error: 'Please enter your name.' });
+    }
+    if (typeof email !== 'string' || email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (!availability || typeof availability !== 'object' || Array.isArray(availability)) {
+      return res.status(400).json({ error: 'Please choose at least one time.' });
+    }
+    const allowed = {
+      '2027-01-04': ['18:00–20:00', '19:00–21:00', '20:00–22:00'],
+      '2027-01-05': ['18:00–20:00', '19:00–21:00', '20:00–22:00'],
+      '2027-01-06': ['18:00–20:00', '19:00–21:00', '20:00–22:00'],
+      '2027-01-07': ['18:00–20:00', '19:00–21:00', '20:00–22:00'],
+      '2027-01-08': ['18:00–20:00', '19:00–21:00', '20:00–22:00'],
+      '2027-01-09': ['10:00–12:00', '12:00–14:00', '14:00–16:00', '16:00–18:00', '18:00–20:00', '20:00–22:00'],
+      '2027-01-10': ['10:00–12:00', '12:00–14:00', '14:00–16:00', '16:00–18:00', '18:00–20:00', '20:00–22:00']
+    };
+    const clean = {};
+    for (const [day, slots] of Object.entries(availability)) {
+      if (!allowed[day] || !Array.isArray(slots) || !slots.every(slot => allowed[day].includes(slot))) {
+        return res.status(400).json({ error: 'Some selected times are invalid.' });
+      }
+      if (slots.length) clean[day] = [...new Set(slots)];
+    }
+    if (!Object.keys(clean).length) return res.status(400).json({ error: 'Please choose at least one time.' });
+
+    const pool = getPool();
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLocaleLowerCase('en');
+    const respondentKey = cleanEmail;
+    await pool.query(`
+      INSERT INTO january_availability (respondent_name, respondent_email, respondent_key, availability, submitted_at)
+      VALUES ($1, $2, $3, $4::jsonb, NOW())
+      ON CONFLICT (respondent_key) DO UPDATE SET
+        respondent_name = EXCLUDED.respondent_name,
+        respondent_email = EXCLUDED.respondent_email,
+        availability = EXCLUDED.availability,
+        submitted_at = NOW()
+    `, [cleanName, cleanEmail, respondentKey, JSON.stringify(clean)]);
+    res.json({ message: 'Your availability has been saved. Thanks!' });
+  } catch (error) {
+    console.error('Error saving January availability:', error);
+    res.status(500).json({ error: 'Could not save your availability. Please try again.' });
+  }
+});
+
 // ===== File Upload Config =====
 const upload = multer({ storage: multer.memoryStorage() });
 

@@ -107,6 +107,18 @@ export async function initializeDatabase() {
     `);
 
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS january_availability (
+        id SERIAL PRIMARY KEY,
+        respondent_name VARCHAR(120) NOT NULL,
+        respondent_email VARCHAR(254) NOT NULL DEFAULT '',
+        respondent_key VARCHAR(120) NOT NULL UNIQUE,
+        availability JSONB NOT NULL,
+        submitted_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `);
+    await pool.query(`ALTER TABLE january_availability ADD COLUMN IF NOT EXISTS respondent_email VARCHAR(254) NOT NULL DEFAULT ''`);
+
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS feedback_forms (
         id VARCHAR(36) PRIMARY KEY,
         title VARCHAR(255) NOT NULL,

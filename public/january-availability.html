@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffd84d">
+  <title>Pick your dates · Duck Dating Apps</title>
+  <style>
+    :root{--ink:#171717;--yellow:#ffd84d;--blue:#b9f3ff;--pink:#ff9bd2;--paper:#fffdf6;--muted:#69665d;--line:#ded9ca}
+    *{box-sizing:border-box}body{margin:0;background:#f6f1e4;color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.45}
+    .wrap{width:min(100% - 32px,760px);margin:28px auto 60px}.card{background:white;border:3px solid var(--ink);border-radius:24px;overflow:hidden;box-shadow:7px 7px 0 var(--ink)}
+    header{background:var(--yellow);padding:22px 24px;text-align:center;border-bottom:3px solid var(--ink)}header img{width:min(220px,80%);height:auto;display:block;margin:auto}
+    main{padding:clamp(20px,5vw,38px)}.eyebrow{text-transform:uppercase;letter-spacing:.06em;font-size:clamp(18px,4vw,23px);line-height:1.15;font-weight:900;color:#c62828;margin:0 0 10px}h1{font-size:clamp(30px,7vw,46px);line-height:1.04;margin:0 0 12px;letter-spacing:-.04em}.intro{font-size:17px;margin:0 0 22px;max-width:620px}
+    .event-chip{display:inline-flex;background:var(--blue);border:2px solid var(--ink);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:700;margin-bottom:24px}
+    .notice{background:#fff7d9;border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin:0 0 22px;font-size:14px}.notice strong{display:block;margin-bottom:3px}
+    .shortcut-box{background:var(--paper);border:2px solid var(--ink);border-radius:16px;padding:16px;margin-bottom:18px}.shortcut-box h2{font-size:16px;margin:0 0 10px}.shortcuts{display:flex;flex-wrap:wrap;gap:8px}.pill{appearance:none;border:2px solid var(--ink);background:white;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer}.pill:hover,.pill.active{background:var(--pink)}
+    .days{display:grid;gap:10px}.day{border:2px solid var(--ink);border-radius:15px;overflow:hidden;background:white}.day-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;background:white;text-align:left;padding:15px 16px;font:inherit;cursor:pointer}.day-head:hover{background:#fffaf0}.day-name{font-weight:800;font-size:17px}.day-date{color:var(--muted);font-size:14px;margin-left:7px}.day-meta{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}.count{background:var(--blue);border:1.5px solid var(--ink);border-radius:999px;padding:3px 8px;color:var(--ink);font-weight:700}.chevron{font-size:20px;transition:transform .18s}.day.open .chevron{transform:rotate(180deg)}.slots{display:none;border-top:1.5px solid var(--line);padding:12px 14px 15px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}.day.open .slots{display:grid}.slot{display:flex;align-items:center;gap:9px;border:1.5px solid var(--line);border-radius:11px;padding:10px;background:#fff;cursor:pointer;font-weight:700;font-size:14px}.slot:has(input:checked){background:#e8fbff;border-color:var(--ink)}input[type=checkbox]{width:18px;height:18px;accent-color:#171717;flex:none}
+    .form{margin-top:24px;border-top:2px solid var(--ink);padding-top:22px}.field-label{font-weight:800;display:block;margin:0 0 7px}.name-input{width:100%;border:2px solid var(--ink);border-radius:11px;padding:13px 14px;font:inherit;font-size:16px}.submit{display:block;width:100%;border:3px solid var(--ink);background:var(--yellow);border-radius:13px;padding:14px;font:inherit;font-weight:800;font-size:18px;box-shadow:4px 4px 0 var(--ink);cursor:pointer;margin-top:16px}.submit:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}.submit:disabled{opacity:.6;cursor:wait}.status{min-height:24px;margin:13px 0 0;font-weight:700;text-align:center}.fine{font-size:13px;color:var(--muted);margin:18px 0 0;text-align:center}.deadline{font-weight:800;color:var(--ink)}
+    @media(max-width:520px){.wrap{width:calc(100% - 20px);margin:12px auto 35px}.card{border-radius:18px;box-shadow:5px 5px 0 var(--ink)}header{padding:18px}.day-head{padding:13px 12px}.day-name{font-size:15px}.day-date{display:block;margin:0;font-size:12px}.day-meta{font-size:12px}.slots{grid-template-columns:1fr 1fr}.slot{font-size:12px;padding:9px 7px}}
+  </style>
+</head>
+<body>
+  <div class="wrap"><article class="card">
+    <header><img src="https://www.duckdatingapps.com/images/DDA-logo.png" alt="Duck Dating Apps"></header>
+    <main>
+      <p class="eyebrow">Help us find the right date</p>
+      <h1>When are you free?</h1>
+      <p class="intro">We’re organising a poly dating meetup for <strong>8 people</strong> during the first full week of January. Choose every time that could work for you.</p>
+      <div class="event-chip">Monday 4 – Sunday 10 January 2027</div>
+      <aside class="notice"><strong>How we’ll use your answers</strong>These dates and times help us find the best time for everyone. We’ll confirm the meetup time after we’ve collected all responses.</aside>
+      <section class="shortcut-box" aria-label="Availability shortcuts">
+        <h2>Quick select</h2>
+        <div class="shortcuts">
+          <button class="pill" type="button" id="weekdayShortcut">Same time on all weekdays</button>
+          <button class="pill" type="button" id="weekendShortcut">Available all day on weekends</button>
+          <button class="pill" type="button" id="clearShortcut">Clear selections</button>
+        </div>
+      </section>
+      <section class="days" id="days" aria-label="Choose days and times"></section>
+      <form class="form" id="availabilityForm">
+        <label class="field-label" for="name">Your name</label>
+        <input class="name-input" id="name" name="name" maxlength="120" autocomplete="name" required placeholder="So we know whose availability this is">
+        <label class="field-label" for="email" style="margin-top:14px">Your email</label>
+        <input class="name-input" id="email" name="email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com">
+        <button class="submit" type="submit">Send my availability</button>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="fine">Please reply by <span class="deadline">Tuesday, 15 December 2026 at 23:59 Berlin time</span><br><span id="countdown" aria-live="off"></span></p>
+    </main>
+  </article></div>
+  <script>
+    const weekdaySlots=['18:00–20:00','19:00–21:00','20:00–22:00'];
+    const weekendSlots=['10:00–12:00','12:00–14:00','14:00–16:00','16:00–18:00','18:00–20:00','20:00–22:00'];
+    const days=[
+      {date:'2027-01-04',name:'Monday',short:'Mon',slots:weekdaySlots},
+      {date:'2027-01-05',name:'Tuesday',short:'Tue',slots:weekdaySlots},
+      {date:'2027-01-06',name:'Wednesday',short:'Wed',slots:weekdaySlots},
+      {date:'2027-01-07',name:'Thursday',short:'Thu',slots:weekdaySlots},
+      {date:'2027-01-08',name:'Friday',short:'Fri',slots:weekdaySlots},
+      {date:'2027-01-09',name:'Saturday',short:'Sat',slots:weekendSlots},
+      {date:'2027-01-10',name:'Sunday',short:'Sun',slots:weekendSlots}
+    ];
+    const chosen={};
+    const daysEl=document.getElementById('days');
+    function render(){
+      daysEl.innerHTML=days.map((day,i)=>`<article class="day ${i===0?'open':''}" data-day="${day.date}"><button class="day-head" type="button" aria-expanded="${i===0?'true':'false'}"><span><span class="day-name">${day.name}</span><span class="day-date">${day.short}, ${Number(day.date.slice(-2))} Jan</span></span><span class="day-meta"><span class="count">${(chosen[day.date]||[]).length} selected</span><span class="chevron">⌄</span></span></button><div class="slots">${day.slots.map((slot,j)=>`<label class="slot"><input type="checkbox" value="${slot}" data-day="${day.date}" ${chosen[day.date]?.includes(slot)?'checked':''}><span>${slot.replace('–',' – ')}</span></label>`).join('')}</div></article>`).join('');
+      daysEl.querySelectorAll('.day-head').forEach(button=>button.addEventListener('click',()=>{const parent=button.closest('.day');parent.classList.toggle('open');button.setAttribute('aria-expanded',parent.classList.contains('open'));}));
+      daysEl.querySelectorAll('input[type=checkbox]').forEach(box=>box.addEventListener('change',()=>{const list=chosen[box.dataset.day]||[];chosen[box.dataset.day]=box.checked?[...new Set([...list,box.value])]:list.filter(v=>v!==box.value);render();}));
+    }
+    function setForDates(dates, slots){dates.forEach(date=>{chosen[date]=[...slots]});render()}
+    document.getElementById('weekdayShortcut').addEventListener('click',()=>{const selected=days.filter(d=>d.slots===weekdaySlots).map(d=>d.date);const slot=prompt('Choose one weekday time: type 1, 2 or 3.\n1 — 18:00–20:00\n2 — 19:00–21:00\n3 — 20:00–22:00');if(slot&&['1','2','3'].includes(slot))setForDates(selected,[weekdaySlots[Number(slot)-1]])});
+    document.getElementById('weekendShortcut').addEventListener('click',()=>setForDates(['2027-01-09','2027-01-10'],weekendSlots));
+    document.getElementById('clearShortcut').addEventListener('click',()=>{Object.keys(chosen).forEach(k=>delete chosen[k]);render()});
+    document.getElementById('availabilityForm').addEventListener('submit',async event=>{event.preventDefault();const status=document.getElementById('status');const button=event.currentTarget.querySelector('button[type=submit]');if(!Object.values(chosen).some(slots=>slots.length)){status.textContent='Choose at least one time first.';return}button.disabled=true;status.textContent='Saving…';try{const response=await fetch('/api/january-availability',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('name').value,email:document.getElementById('email').value,availability:chosen})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not save your availability.');status.textContent=result.message;event.currentTarget.reset()}catch(error){status.textContent=error.message}finally{button.disabled=false}});
+    render();
+    const cutoff=new Date('2026-12-15T22:59:59Z');
+    function updateCountdown(){const left=cutoff.getTime()-Date.now();const countdown=document.getElementById('countdown');if(left<=0){countdown.textContent='The deadline has passed.';document.querySelectorAll('input,button').forEach(el=>el.disabled=true);document.getElementById('status').textContent='The availability deadline has passed.';return}const daysLeft=Math.floor(left/86400000),hours=Math.floor(left%86400000/3600000),minutes=Math.floor(left%3600000/60000),seconds=Math.floor(left%60000/1000);countdown.textContent=`${daysLeft}d ${hours}h ${minutes}m ${seconds}s remaining`;}
+    updateCountdown();setInterval(updateCountdown,1000);
+  </script>
+</body>
+</html>
