@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quiz Editor - Duck Playspace</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
   <style>
     main.content {
       width: 100%;
@@ -254,24 +254,21 @@
       <header class="header">
         <div>
           <div style="display: flex; align-items: center; gap: 1rem;">
-            <img src="images/DDA-logo.png" alt="DDA Logo" style="height: 50px; width: auto;">
+            <img src="/images/DDA-logo.png" alt="DDA Logo" style="height: 50px; width: auto;">
             <h1>Duck Playspace</h1>
           </div>
           <div class="header-subtitle">Code of Conduct Quiz</div>
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="/home" class="primary-nav-link">Home</a>
-          <a href="/data-filters" class="primary-nav-link">Data</a>
-          <a href="/communication" class="primary-nav-link active">Communication</a>
+          <a href="/home" class="primary-nav-link nav-home">Home</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/communication" class="primary-nav-link nav-communication active">Comms</a>
+          <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
         </nav>
       </header>
 
       <nav class="navbar" aria-label="Data and communication tools">
-        <a href="/upload-data" class="nav-link">Upload Data</a>
-        <a href="/upload-results" class="nav-link">Upload results</a>
-        <a href="/groups" class="nav-link">Groups</a>
-        <a href="/events" class="nav-link">Event Planner</a>
         <a href="/poll" class="nav-link">Polls</a>
         <a href="/feedback" class="nav-link">Feedback</a>
         <a href="/communication" class="nav-link">E-mails</a>
@@ -301,7 +298,11 @@
     async function loadQuiz() {
       try {
         const response = await fetch(`/api/admin/quizzes/${QUIZ_ID}`);
-        if (!response.ok) throw new Error('Failed to load quiz');
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          if (response.status === 401) throw new Error('Your admin session expired. Log in again, then reopen the quiz editor.');
+          throw new Error(result.error || `Failed to load quiz (${response.status}).`);
+        }
 
         const quiz = await response.json();
         renderEditor(quiz);

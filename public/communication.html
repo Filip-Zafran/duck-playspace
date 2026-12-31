@@ -306,18 +306,15 @@
           <div class="header-subtitle">Communication & Email Templates</div>
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="/home" class="primary-nav-link">Home</a>
-          <a href="/data-filters" class="primary-nav-link">Data</a>
-          <a href="/communication" class="primary-nav-link active">Communication</a>
+          <a href="/home" class="primary-nav-link nav-home">Home</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/communication" class="primary-nav-link nav-communication active">Comms</a>
+          <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
         </nav>
       </header>
 
       <nav class="navbar" aria-label="Data and communication tools">
-        <a href="/upload-data" class="nav-link">Upload Data</a>
-        <a href="/upload-results" class="nav-link">Upload results</a>
-        <a href="/groups" class="nav-link">Groups</a>
-        <a href="/events" class="nav-link">Event Planner</a>
         <a href="/poll" class="nav-link">Polls</a>
         <a href="/feedback" class="nav-link">Feedback</a>
         <a href="/communication" class="nav-link active">E-mails</a>
@@ -330,6 +327,30 @@
         <p>
           Manage your email communication with participants through the event lifecycle. Use these templates as guides for key communication moments.
         </p>
+
+        <section class="email-template-card" id="pollRecipientBuilder" style="border-color:#0b61d3;">
+          <div class="email-header"><div class="email-title">Poll recipient builder</div><span class="email-stage">POLL TRACKING</span></div>
+          <div style="background:#f0f3ff;border-left:4px solid #0b61d3;padding:14px 16px;margin:0 0 18px;border-radius:6px;line-height:1.55;">
+            <strong>How it works</strong>
+            <ol style="margin:8px 0 0;padding-left:22px;">
+              <li>Choose a poll. Its invitees and current response counts load below.</li>
+              <li>Choose who to contact: <strong>No response</strong> means they have not submitted the poll; <strong>Can’t attend</strong> means they selected that none of the dates work; <strong>Responded</strong> means they selected one or more dates; <strong>All invitees</strong> includes everyone invited.</li>
+              <li>Copy email addresses for the recipient field in your email app. Copy personal poll links to include the correct link for each person. Each personal link connects that person’s answer to their invite record.</li>
+              <li>Compose and send the email from your email app. This website prepares the recipient list and links; it does not send emails.</li>
+              <li>After sending, return here and click <strong>Record email as sent</strong>. The website saves the selected recipient group, the recipients at that moment, and the time. This is a manual record, not proof of delivery.</li>
+            </ol>
+            <p style="margin:10px 0 0;">When someone submits or changes a poll response, their current status and date choices update automatically. A person who responds moves out of <strong>No response</strong>.</p>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;">
+            <label>Poll<select id="trackedPollSelect" style="display:block;width:100%;margin-top:5px;padding:10px;"><option value="">Loading polls…</option></select></label>
+            <label>Recipients<select id="trackedPollStatus" style="display:block;width:100%;margin-top:5px;padding:10px;"><option value="no_response">No response</option><option value="cannot_attend">Can’t attend</option><option value="responded">Responded</option><option value="all">All invitees</option></select></label>
+            <button type="button" class="btn-view-html" id="copyTrackedEmails" style="padding:11px;">Copy email addresses</button>
+            <button type="button" class="btn-view-html" id="copyTrackedLinks" style="padding:11px;">Copy personal poll links</button>
+            <button type="button" class="btn-view-html" id="recordTrackedEmail" style="padding:11px;background:#15803d;">Record email as sent</button>
+          </div>
+          <p id="trackedPollSummary" role="status" style="margin:12px 0 0;background:#f0f3ff;padding:12px;border-radius:6px;">Select a poll to load its invitees and response counts.</p>
+          <div id="trackedPollRecipients" style="max-height:240px;overflow:auto;margin-top:12px;"></div>
+        </section>
 
         <div class="tabs">
           <button class="tab-btn active" onclick="switchTab('email1')">1. Poll Email</button>
@@ -865,6 +886,63 @@
     // Initialize preview for email1 on page load
     document.addEventListener('DOMContentLoaded', () => {
       updatePreview('email1');
+      loadTrackedPolls();
+    });
+
+    let trackedPollData = null;
+    async function loadTrackedPolls() {
+      const select = document.getElementById('trackedPollSelect');
+      try {
+        const response = await fetch('/api/polls');
+        if (!response.ok) throw new Error('Polls are unavailable');
+        const polls = await response.json();
+        select.innerHTML = '<option value="">Select a poll</option>' + polls.map(poll => `<option value="${poll.id}">${escapeTrackedText(poll.title)}</option>`).join('');
+      } catch (error) { select.innerHTML = '<option value="">Could not load polls</option>'; }
+    }
+    function escapeTrackedText(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])); }
+    async function refreshTrackedPoll() {
+      const pollId = document.getElementById('trackedPollSelect').value;
+      const summary = document.getElementById('trackedPollSummary');
+      if (!pollId) { trackedPollData = null; summary.textContent = 'Select a poll to load its invitees and response counts.'; document.getElementById('trackedPollRecipients').innerHTML = ''; return; }
+      try {
+        const response = await fetch(`/api/polls/${pollId}/tracking`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load poll tracking');
+        trackedPollData = { pollId, ...data };
+        summary.textContent = `Responded: ${data.counts.responded} · Can’t attend: ${data.counts.cannot_attend} · No response: ${data.counts.no_response} · Email records: ${data.email_log.length}`;
+        renderTrackedPollRecipients();
+      } catch (error) { summary.textContent = error.message; }
+    }
+    function selectedTrackedRecipients() {
+      if (!trackedPollData) return [];
+      const status = document.getElementById('trackedPollStatus').value;
+      return trackedPollData.invitees.filter(person => status === 'all' || person.status === status);
+    }
+    function renderTrackedPollRecipients() {
+      const people = selectedTrackedRecipients();
+      document.getElementById('trackedPollRecipients').innerHTML = `<strong>${people.length} selected recipient(s)</strong><ul style="padding-left:22px;">${people.map(person => `<li>${escapeTrackedText(person.name)} — ${escapeTrackedText(person.email)} (${person.status.replace('_',' ')})</li>`).join('')}</ul>`;
+    }
+    document.getElementById('trackedPollSelect').addEventListener('change', refreshTrackedPoll);
+    document.getElementById('trackedPollStatus').addEventListener('change', renderTrackedPollRecipients);
+    document.getElementById('copyTrackedEmails').addEventListener('click', async () => {
+      const people = selectedTrackedRecipients();
+      await navigator.clipboard.writeText(people.map(person => person.email).join(', '));
+      document.getElementById('trackedPollSummary').textContent = `${people.length} recipient email address(es) copied.`;
+    });
+    document.getElementById('copyTrackedLinks').addEventListener('click', async () => {
+      const people = selectedTrackedRecipients();
+      const links = people.map(person => `${person.name} <${person.email}>: ${window.location.origin}/poll-vote?token=${trackedPollData.pollId}&invite=${person.access_token}`).join('\n');
+      await navigator.clipboard.writeText(links);
+      document.getElementById('trackedPollSummary').textContent = `${people.length} personal poll link(s) copied.`;
+    });
+    document.getElementById('recordTrackedEmail').addEventListener('click', async () => {
+      if (!trackedPollData) return;
+      const status_filter = document.getElementById('trackedPollStatus').value;
+      const response = await fetch(`/api/polls/${trackedPollData.pollId}/email-log`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status_filter}) });
+      const result = await response.json();
+      if (!response.ok) { document.getElementById('trackedPollSummary').textContent = result.error || 'Could not record email.'; return; }
+      document.getElementById('trackedPollSummary').textContent = `Recorded ${result.recipients} recipients as emailed at ${new Date(result.recorded_at).toLocaleString()}.`;
+      refreshTrackedPoll();
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {

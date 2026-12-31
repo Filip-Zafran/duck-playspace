@@ -208,6 +208,31 @@ export async function initializeDatabase() {
     await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS event_type VARCHAR(100)`);
     await pool.query(`ALTER TABLE events ADD COLUMN IF NOT EXISTS is_failed BOOLEAN NOT NULL DEFAULT FALSE`);
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS poll_invitees (
+        id BIGSERIAL PRIMARY KEY,
+        poll_id VARCHAR(36) NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+        event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
+        participant_email VARCHAR(255) NOT NULL,
+        participant_name VARCHAR(255),
+        access_token VARCHAR(64) NOT NULL UNIQUE,
+        responded_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        UNIQUE (poll_id, participant_email)
+      )
+    `);
+    await pool.query(`CREATE INDEX IF NOT EXISTS poll_invitees_poll_status_idx ON poll_invitees(poll_id, responded_at)`);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS poll_email_log (
+        id BIGSERIAL PRIMARY KEY,
+        poll_id VARCHAR(36) NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+        status_filter VARCHAR(30) NOT NULL CHECK (status_filter IN ('all', 'responded', 'cannot_attend', 'no_response')),
+        recipient_emails JSONB NOT NULL DEFAULT '[]'::jsonb,
+        recorded_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `);
+
     // Create event_participation table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS event_participation (

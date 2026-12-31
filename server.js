@@ -10,6 +10,7 @@ import XLSX from 'xlsx';
 import { initializeDatabase, getPool } from './db.js';
 import { PostgresSessionStore } from './postgres-session-store.js';
 import { parseEventUpload } from './event-import.js';
+import { QUIZ_ID, quizData } from './quiz-seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -46,6 +47,40 @@ app.use(session({
 // Initialize database on startup
 try {
   await initializeDatabase();
+  const pool = getPool();
+  const existingQuiz = await pool.query('SELECT id FROM quizzes WHERE id = $1', [QUIZ_ID]);
+  if (existingQuiz.rows.length === 0) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `INSERT INTO quizzes (id, title, description, required_score_percent, reward_location, reward_address, meeting_time)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [QUIZ_ID, quizData.title, quizData.description, quizData.required_score_percent,
+          quizData.reward_location, quizData.reward_address, quizData.meeting_time]
+      );
+      for (const [questionIndex, question] of quizData.questions.entries()) {
+        const inserted = await client.query(
+          `INSERT INTO quiz_questions (quiz_id, question_text, correct_answer, explanation, display_order)
+           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [QUIZ_ID, question.question_text, question.correct_answer, question.explanation || null, questionIndex]
+        );
+        for (const [letter, optionText] of Object.entries(question.options)) {
+          await client.query(
+            'INSERT INTO quiz_options (question_id, option_letter, option_text) VALUES ($1, $2, $3)',
+            [inserted.rows[0].id, letter, optionText]
+          );
+        }
+      }
+      await client.query('COMMIT');
+      console.log(`Initialized built-in quiz ${QUIZ_ID}`);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
 } catch (error) {
   console.error('Failed to initialize database:', error);
   process.exit(1);
@@ -311,7 +346,11 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 app.post('/api/polls', requireAuth, async (req, res) => {
   try {
-    const { title, description, duration, expected, location, date1, date2, date3, time1, time2, time3, timer_minutes, about_section, participation_section, important_section, faq_link, faq_title } = req.body;
+    const { title, description, duration, expected, location, date1, date2, date3, time1, time2, time3, timer_minutes, about_section, participation_section, important_section, faq_link, faq_title, event_id, invitee_emails } = req.body;
+
+    if (!Array.isArray(invitee_emails) || invitee_emails.length === 0 || !event_id) {
+      return res.status(400).json({ error: 'Select an event and at least one invitee so poll responses can be tracked.' });
+    }
 
     // Validate dates
     if (new Date(date1) >= new Date(date2) || new Date(date2) >= new Date(date3)) {
@@ -327,24 +366,136 @@ app.post('/api/polls', requireAuth, async (req, res) => {
     }
 
     const pool = getPool();
-    await pool.query(
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const eventResult = await client.query('SELECT id FROM events WHERE id = $1 AND is_failed = FALSE', [event_id]);
+      if (!eventResult.rows.length) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Select an existing, active event.' });
+      }
+      const cleanEmails = [...new Set(invitee_emails.map(email => String(email).trim().toLowerCase()).filter(Boolean))];
+      const roster = await client.query(`
+        SELECT DISTINCT ON (LOWER(ep.email)) ep.email,
+          COALESCE(d.data->>'Name', d.data->>'name', ep.email) AS participant_name
+        FROM event_participation ep
+        LEFT JOIN imported_data d ON LOWER(COALESCE(d.data->>'Email', d.data->>'email')) = LOWER(ep.email)
+        WHERE ep.event_id = $1 AND LOWER(ep.email) = ANY($2::text[])
+        ORDER BY LOWER(ep.email), d.id
+      `, [event_id, cleanEmails]);
+      const rosterMap = new Map(roster.rows.map(row => [row.email.toLowerCase(), row]));
+      if (cleanEmails.some(email => !rosterMap.has(email))) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'Every invitee must be on the selected event roster. Refresh the participant list and try again.' });
+      }
+      await client.query(
       `INSERT INTO polls (id, admin_token, title, description, duration, expected, location, date1, time1, date2, time2, date3, time3, timer_end, about_section, participation_section, important_section, faq_link, faq_title)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
       [pollId, adminToken, title, description || 'Join us for an exciting event...', duration, expected || 8, location || null,
        date1, time1 || null, date2, time2 || null, date3, time3 || null, timerEnd, about_section || null, participation_section || null, important_section || null, faq_link || null, faq_title || 'Read the FAQs']
-    );
+      );
+      for (const email of cleanEmails) {
+        const person = rosterMap.get(email);
+        await client.query(`
+          INSERT INTO poll_invitees (poll_id, event_id, participant_email, participant_name, access_token)
+          VALUES ($1, $2, $3, $4, $5)
+        `, [pollId, event_id, person.email, person.participant_name, crypto.randomBytes(24).toString('hex')]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
 
     const origin = `${req.protocol}://${req.get('host')}`;
+    const inviteLinks = await pool.query(`
+      SELECT participant_name, participant_email, access_token FROM poll_invitees
+      WHERE poll_id = $1 ORDER BY LOWER(participant_name), LOWER(participant_email)
+    `, [pollId]);
     res.json({
       id: pollId,
       admin_token: adminToken,
       vote_url: `${origin}/poll-vote?token=${pollId}`,
+      invitees: invitee_emails.length,
       admin_url: `${origin}/poll?admin=${adminToken}`,
-      results_url: `${origin}/poll-results?token=${pollId}`
+      results_url: `${origin}/poll-results?token=${pollId}`,
+      invite_urls: inviteLinks.rows.map(person => ({
+        name: person.participant_name,
+        email: person.participant_email,
+        url: `${origin}/poll-vote?token=${pollId}&invite=${person.access_token}`
+      }))
     });
   } catch (error) {
     console.error('Error creating poll:', error);
     res.status(500).json({ error: 'Failed to create poll' });
+  }
+});
+
+app.get('/api/events/:eventId/poll-invitees', requireAuth, async (req, res) => {
+  try {
+    const result = await getPool().query(`
+      SELECT DISTINCT ON (LOWER(ep.email)) ep.email,
+        COALESCE(d.data->>'Name', d.data->>'name', ep.email) AS name
+      FROM event_participation ep
+      LEFT JOIN imported_data d ON LOWER(COALESCE(d.data->>'Email', d.data->>'email')) = LOWER(ep.email)
+      WHERE ep.event_id = $1
+      ORDER BY LOWER(ep.email), d.id
+    `, [req.params.eventId]);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error loading poll invitees:', error);
+    res.status(500).json({ error: 'Failed to load event participants' });
+  }
+});
+
+app.get('/api/polls/:id/tracking', requireAuth, async (req, res) => {
+  try {
+    const pollResult = await getPool().query('SELECT id FROM polls WHERE id = $1', [req.params.id]);
+    if (!pollResult.rows.length) return res.status(404).json({ error: 'Poll not found' });
+    const invitees = await getPool().query(`
+      SELECT pi.participant_name AS name, pi.participant_email AS email, pi.access_token, pi.responded_at,
+        CASE WHEN pi.responded_at IS NULL THEN 'no_response'
+             WHEN EXISTS (SELECT 1 FROM votes v WHERE v.poll_id = pi.poll_id AND LOWER(v.voter_email) = LOWER(pi.participant_email) AND v.choice = 'none') THEN 'cannot_attend'
+             ELSE 'responded' END AS status,
+        COALESCE((SELECT json_agg(v.choice ORDER BY v.choice) FROM votes v
+          WHERE v.poll_id = pi.poll_id AND LOWER(v.voter_email) = LOWER(pi.participant_email)), '[]'::json) AS choices
+      FROM poll_invitees pi WHERE pi.poll_id = $1 ORDER BY LOWER(pi.participant_name), LOWER(pi.participant_email)
+    `, [req.params.id]);
+    const emailLog = await getPool().query('SELECT status_filter, recipient_emails, recorded_at FROM poll_email_log WHERE poll_id = $1 ORDER BY recorded_at DESC', [req.params.id]);
+    const counts = { responded: 0, cannot_attend: 0, no_response: 0 };
+    invitees.rows.forEach(person => counts[person.status]++);
+    res.json({ invitees: invitees.rows, counts, email_log: emailLog.rows });
+  } catch (error) {
+    console.error('Error fetching poll tracking:', error);
+    res.status(500).json({ error: 'Failed to load poll tracking' });
+  }
+});
+
+app.post('/api/polls/:id/email-log', requireAuth, async (req, res) => {
+  try {
+    const statusFilter = req.body?.status_filter;
+    if (!['all', 'responded', 'cannot_attend', 'no_response'].includes(statusFilter)) {
+      return res.status(400).json({ error: 'Choose a valid recipient group.' });
+    }
+    const tracking = await getPool().query(`
+      SELECT pi.participant_email AS email,
+        CASE WHEN pi.responded_at IS NULL THEN 'no_response'
+             WHEN EXISTS (SELECT 1 FROM votes v WHERE v.poll_id = pi.poll_id AND LOWER(v.voter_email) = LOWER(pi.participant_email) AND v.choice = 'none') THEN 'cannot_attend'
+             ELSE 'responded' END AS status
+      FROM poll_invitees pi WHERE pi.poll_id = $1
+    `, [req.params.id]);
+    if (!tracking.rows.length) return res.status(404).json({ error: 'No tracked invitees exist for this poll.' });
+    const emails = tracking.rows.filter(person => statusFilter === 'all' || person.status === statusFilter).map(person => person.email);
+    const result = await getPool().query(`
+      INSERT INTO poll_email_log (poll_id, status_filter, recipient_emails) VALUES ($1, $2, $3::jsonb)
+      RETURNING recorded_at
+    `, [req.params.id, statusFilter, JSON.stringify(emails)]);
+    res.json({ recorded_at: result.rows[0].recorded_at, recipients: emails.length, emails });
+  } catch (error) {
+    console.error('Error recording poll email reminder:', error);
+    res.status(500).json({ error: 'Failed to record email history' });
   }
 });
 
@@ -366,11 +517,22 @@ app.get('/api/polls', requireAuth, async (req, res) => {
         counts[row.choice] = parseInt(row.count);
         totalVotes += parseInt(row.count);
       });
+      const tracked = await pool.query(`
+        SELECT COUNT(*) FILTER (WHERE pi.responded_at IS NOT NULL AND NOT EXISTS (
+                 SELECT 1 FROM votes v WHERE v.poll_id = pi.poll_id AND LOWER(v.voter_email) = LOWER(pi.participant_email) AND v.choice = 'none'
+               ))::int AS responded,
+               COUNT(*) FILTER (WHERE pi.responded_at IS NOT NULL AND EXISTS (
+                 SELECT 1 FROM votes v WHERE v.poll_id = pi.poll_id AND LOWER(v.voter_email) = LOWER(pi.participant_email) AND v.choice = 'none'
+               ))::int AS cannot_attend,
+               COUNT(*) FILTER (WHERE pi.responded_at IS NULL)::int AS no_response
+        FROM poll_invitees pi WHERE pi.poll_id = $1
+      `, [poll.id]);
+      const trackedCounts = tracked.rows[0];
 
       return {
         ...poll,
         votes: totalVotes,
-        counts
+        counts: { ...counts, responded: trackedCounts.responded, cannot_attend: trackedCounts.cannot_attend, no_response: trackedCounts.no_response }
       };
     }));
 
@@ -815,6 +977,15 @@ app.get('/api/vote/:pollId', async (req, res) => {
     }
 
     const poll = pollResult.rows[0];
+    let invitee = null;
+    if (req.query.invite) {
+      const inviteeResult = await pool.query(`
+        SELECT participant_name, participant_email FROM poll_invitees
+        WHERE poll_id = $1 AND access_token = $2
+      `, [pollId, req.query.invite]);
+      if (!inviteeResult.rows.length) return res.status(404).json({ error: 'This personal poll link is invalid.' });
+      invitee = inviteeResult.rows[0];
+    }
 
     const votesResult = await pool.query(
       `SELECT voter_name, choice FROM votes WHERE poll_id = $1
@@ -857,6 +1028,7 @@ app.get('/api/vote/:pollId', async (req, res) => {
       important_section: poll.important_section,
       faq_link: poll.faq_link,
       faq_title: poll.faq_title,
+      invitee,
       counts,
       previews
     });
@@ -869,7 +1041,7 @@ app.get('/api/vote/:pollId', async (req, res) => {
 app.post('/api/vote/:pollId', async (req, res) => {
   try {
     const { pollId } = req.params;
-    const { voter_name, voter_email, choices, location_choice } = req.body;
+    const { voter_name, voter_email, choices, location_choice, invite_token } = req.body;
 
     if (!Array.isArray(choices) || choices.length === 0) {
       return res.status(400).json({ error: 'At least one choice is required' });
@@ -878,6 +1050,9 @@ app.post('/api/vote/:pollId', async (req, res) => {
     const validChoices = ['date1', 'date2', 'date3', 'none'];
     if (!choices.every(choice => validChoices.includes(choice))) {
       return res.status(400).json({ error: 'Invalid choice(s)' });
+    }
+    if (choices.includes('none') && choices.length !== 1) {
+      return res.status(400).json({ error: '“Can’t attend” must be submitted by itself.' });
     }
 
     const pool = getPool();
@@ -894,12 +1069,40 @@ app.post('/api/vote/:pollId', async (req, res) => {
     if (poll.timer_end && new Date() > new Date(poll.timer_end)) {
       return res.status(400).json({ error: 'Voting has ended' });
     }
+    const invitees = await pool.query('SELECT COUNT(*)::int AS count FROM poll_invitees WHERE poll_id = $1', [pollId]);
+    let verifiedInvitee = null;
+    if (invitees.rows[0].count > 0) {
+      if (!invite_token || !voter_email) return res.status(400).json({ error: 'Use your personal invitation link and enter its invited email address.' });
+      const inviteeResult = await pool.query(`
+        SELECT participant_email, participant_name FROM poll_invitees
+        WHERE poll_id = $1 AND access_token = $2 AND LOWER(participant_email) = LOWER($3)
+      `, [pollId, invite_token, String(voter_email).trim()]);
+      if (!inviteeResult.rows.length) return res.status(403).json({ error: 'This email does not match the personal invitation link.' });
+      verifiedInvitee = inviteeResult.rows[0];
+    }
 
-    for (const choice of choices) {
-      await pool.query(
-        'INSERT INTO votes (poll_id, voter_name, voter_email, choice, location_choice) VALUES ($1, $2, $3, $4, $5)',
-        [pollId, voter_name || 'Anonymous', voter_email || null, choice, location_choice || null]
-      );
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const canonicalEmail = verifiedInvitee?.participant_email || (voter_email ? String(voter_email).trim().toLowerCase() : null);
+      if (canonicalEmail) {
+        await client.query('DELETE FROM votes WHERE poll_id = $1 AND LOWER(voter_email) = LOWER($2)', [pollId, canonicalEmail]);
+      }
+      for (const choice of choices) {
+        await client.query(
+          'INSERT INTO votes (poll_id, voter_name, voter_email, choice, location_choice) VALUES ($1, $2, $3, $4, $5)',
+          [pollId, verifiedInvitee?.participant_name || voter_name || 'Anonymous', canonicalEmail, choice, location_choice || null]
+        );
+      }
+      if (verifiedInvitee) {
+        await client.query('UPDATE poll_invitees SET responded_at = NOW() WHERE poll_id = $1 AND LOWER(participant_email) = LOWER($2)', [pollId, canonicalEmail]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
 
     res.json({ message: 'Vote recorded' });
@@ -1965,6 +2168,119 @@ app.post('/api/events/:eventId/attendance-import', requireAuth, upload.single('f
   } catch (error) {
     console.error('Error importing event attendance:', error);
     res.status(error.status || 400).json({ error: error.message || 'Could not import event attendance.' });
+  }
+});
+
+// Manually classify every person on one event roster as attended, declined, or no response.
+// This only updates event attendance; it does not change poll invitees or date statistics.
+app.post('/api/events/:eventId/attendance-manual', requireAuth, async (req, res) => {
+  const { mode, lists } = req.body || {};
+  if (!['preview', 'commit'].includes(mode)) {
+    return res.status(400).json({ error: 'Review the manual results before saving.' });
+  }
+  if (!lists || typeof lists !== 'object') {
+    return res.status(400).json({ error: 'Enter the three email lists.' });
+  }
+
+  const parseEmailList = (value, label) => {
+    if (typeof value !== 'string') throw Object.assign(new Error(`Enter emails for “${label}” as text.`), { status: 400 });
+    const emails = value.split(/[\s,;]+/).map(email => email.trim()).filter(Boolean);
+    for (const email of emails) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw Object.assign(new Error(`“${label}” contains an invalid email: ${email}`), { status: 400 });
+      }
+    }
+    return emails;
+  };
+
+  try {
+    const categories = [
+      { key: 'attended', label: 'Attended — Yes', attended: true },
+      { key: 'notAttending', label: 'Responded No — did not attend', attended: false },
+      { key: 'noResponse', label: 'Did not respond — attendance unknown', attended: null }
+    ];
+    const rows = categories.flatMap(category => parseEmailList(lists[category.key], category.label)
+      .map(email => ({ email, attended: category.attended, category: category.key })));
+    const seenEmails = new Set();
+    for (const row of rows) {
+      const emailKey = row.email.toLowerCase();
+      if (seenEmails.has(emailKey)) {
+        throw Object.assign(new Error(`${row.email} appears in more than one list. Each person must be in exactly one list.`), { status: 400 });
+      }
+      seenEmails.add(emailKey);
+    }
+
+    const validate = async (queryable, lockEvent = false) => {
+      const eventResult = await queryable.query(
+        `SELECT id, name, date, is_failed FROM events WHERE id = $1${lockEvent ? ' FOR UPDATE' : ''}`,
+        [req.params.eventId]
+      );
+      if (!eventResult.rows.length) throw Object.assign(new Error('Selected event was not found.'), { status: 404 });
+      const event = eventResult.rows[0];
+      if (event.is_failed) throw Object.assign(new Error('Attendance results cannot be saved for a failed event.'), { status: 400 });
+
+      const rosterResult = await queryable.query(
+        'SELECT email FROM event_participation WHERE event_id = $1', [event.id]
+      );
+      const roster = new Set(rosterResult.rows.map(row => String(row.email).toLowerCase()));
+      if (!roster.size) throw Object.assign(new Error('This event has no participant roster to update.'), { status: 400 });
+      const notOnRoster = rows.filter(row => !roster.has(row.email.toLowerCase())).map(row => row.email);
+      if (notOnRoster.length) {
+        throw Object.assign(new Error(`These emails are not on this event roster: ${notOnRoster.slice(0, 8).join(', ')}${notOnRoster.length > 8 ? ', …' : ''}.`), { status: 400 });
+      }
+      const missingFromLists = [...roster].filter(email => !seenEmails.has(email));
+      if (missingFromLists.length) {
+        throw Object.assign(new Error(`Add the ${missingFromLists.length} roster email(s) not included in any list: ${missingFromLists.slice(0, 8).join(', ')}${missingFromLists.length > 8 ? ', …' : ''}.`), { status: 400 });
+      }
+      const canonicalByEmail = new Map(rosterResult.rows.map(row => [String(row.email).toLowerCase(), row.email]));
+      return { event, canonicalByEmail };
+    };
+
+    if (mode === 'preview') {
+      const validated = await validate(getPool());
+      return res.json({
+        eventId: validated.event.id,
+        eventName: validated.event.name,
+        eventDate: validated.event.date,
+        total: rows.length,
+        attended: rows.filter(row => row.category === 'attended').length,
+        notAttending: rows.filter(row => row.category === 'notAttending').length,
+        noResponse: rows.filter(row => row.category === 'noResponse').length
+      });
+    }
+
+    const client = await getPool().connect();
+    try {
+      await client.query('BEGIN');
+      const validated = await validate(client, true);
+      for (const row of rows) {
+        const canonicalEmail = validated.canonicalByEmail.get(row.email.toLowerCase());
+        await client.query(`
+          UPDATE event_participation
+          SET attended = $3, updated_at = NOW()
+          WHERE event_id = $1 AND LOWER(email) = LOWER($2)
+        `, [validated.event.id, canonicalEmail, row.attended]);
+      }
+      await refreshParticipantRollups(client, rows
+        .map(row => validated.canonicalByEmail.get(row.email.toLowerCase())));
+      await client.query('COMMIT');
+      res.json({
+        eventId: validated.event.id,
+        eventName: validated.event.name,
+        updated: rows.length,
+        attended: rows.filter(row => row.category === 'attended').length,
+        notAttending: rows.filter(row => row.category === 'notAttending').length,
+        noResponse: rows.filter(row => row.category === 'noResponse').length
+      });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Error saving manual event attendance:', error);
+    res.status(error.status || 400).json({ error: error.message || 'Could not save manual attendance results.' });
   }
 });
 

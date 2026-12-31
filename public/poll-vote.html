@@ -346,12 +346,14 @@
   <script>
     const API_BASE = '/api';
     let pollId = null;
+    let inviteToken = null;
     let timerInterval = null;
     let votingEnded = false;
 
     async function loadPoll() {
       const params = new URLSearchParams(window.location.search);
       pollId = params.get('token');
+      inviteToken = params.get('invite');
       const preselect = params.get('preselect');
 
       if (!pollId) {
@@ -366,7 +368,14 @@
         }
 
         const poll = await response.json();
+        if (inviteToken && !poll.invitee) throw new Error('This personal poll link is invalid.');
         renderPoll(poll);
+        if (poll.invitee) {
+          document.getElementById('voterName').value = poll.invitee.participant_name || '';
+          document.getElementById('voterEmail').value = poll.invitee.participant_email;
+          document.getElementById('voterEmail').readOnly = true;
+          document.getElementById('inviteNotice').textContent = `This personal poll link is for ${poll.invitee.participant_name || poll.invitee.participant_email}.`;
+        }
         startTimer(poll.timer_end);
 
         // Auto-select option if preselect parameter is provided
@@ -568,6 +577,7 @@
             </div>
 
             <!-- Name Input -->
+            <p id="inviteNotice" class="intro" style="font-size:13px;"></p>
             <div class="form-group">
               <label for="voterName">Your Name *</label>
               <input type="text" id="voterName" name="voter_name" placeholder="Enter your name" required>
@@ -726,7 +736,7 @@
         const response = await fetch(`${API_BASE}/vote/${pollId}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ voter_name: voterName, voter_email: voterEmail, choices })
+          body: JSON.stringify({ voter_name: voterName, voter_email: voterEmail, choices, invite_token: inviteToken })
         });
 
         const data = await response.json();

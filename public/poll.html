@@ -587,18 +587,15 @@
           <div class="header-subtitle">Poll Management</div>
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="/home" class="primary-nav-link">Home</a>
-          <a href="/data-filters" class="primary-nav-link">Data</a>
-          <a href="/communication" class="primary-nav-link active">Communication</a>
+          <a href="/home" class="primary-nav-link nav-home">Home</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/communication" class="primary-nav-link nav-communication active">Comms</a>
+          <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
         </nav>
       </header>
 
       <nav class="navbar" aria-label="Data and communication tools">
-        <a href="/upload-data" class="nav-link">Upload Data</a>
-        <a href="/upload-results" class="nav-link">Upload results</a>
-        <a href="/groups" class="nav-link">Groups</a>
-        <a href="/events" class="nav-link">Event Planner</a>
         <a href="/poll" class="nav-link active">Polls</a>
         <a href="/feedback" class="nav-link">Feedback</a>
         <a href="/communication" class="nav-link">E-mails</a>
@@ -614,14 +611,17 @@
       <div class="modal-event-details" id="modalEventDetails"></div>
       <div class="modal-link-section">
         <h3>Public Voting Link</h3>
-        <p class="modal-link-note">Share this link with others to collect votes. No password required.</p>
+        <p class="modal-link-note">This general link is for viewing the poll only. For tracked responses, send each invitee the personal link listed below or use E-mails → Poll recipient builder.</p>
         <div class="modal-link-display" id="votingLinkDisplay"></div>
         <button class="modal-copy-btn" id="copyLinkBtn" onclick="copyVotingLink()">Copy Link</button>
+        <p style="margin:14px 0 6px;font-weight:600;">Personal invitation links (each links the response to its invitee)</p>
+        <div id="inviteLinksDisplay" style="max-height:180px;overflow:auto;white-space:pre-wrap;font-size:12px;background:#f8f9fa;padding:10px;border-radius:6px;"></div>
+        <button class="modal-copy-btn" onclick="copyPersonalInviteLinks()">Copy personal links</button>
       </div>
 
       <div class="modal-email-section" style="margin-top: 30px; padding-top: 30px; border-top: 1px solid #ddd;">
         <h3>Email Template (with Live Timer)</h3>
-        <p class="modal-link-note">Copy this email template and send it to your group. The countdown timer will be live in Gmail & Yahoo Mail.</p>
+        <p class="modal-link-note">Use this as the message template. Replace the voting link for each recipient with their personal link below, or copy the recipients and links from E-mails → Poll recipient builder. The app records emails you mark as sent, but does not send them.</p>
         <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 12px;">
           <pre id="emailTemplate" style="margin: 0; white-space: pre-wrap; word-wrap: break-word;"></pre>
         </div>
@@ -760,6 +760,18 @@
           <div class="form-group">
             <label for="description">Description</label>
             <textarea id="description" name="description" placeholder="Here write a short invitation: You are invited to a Poly ENM focused meetup."></textarea>
+          </div>
+
+          <div class="form-group" style="background:#eef3ff;padding:18px;border:1px solid #cbd5ff;border-radius:8px;">
+            <label for="pollEvent">Invitees and response tracking *</label>
+            <p style="color:#555;margin:0 0 12px;">Choose an event, then select who receives a unique poll link. Only selected people will be counted as invitees.</p>
+            <select id="pollEvent" required><option value="">Loading events…</option></select>
+            <div style="display:flex;gap:12px;align-items:center;margin:12px 0;flex-wrap:wrap;">
+              <button type="button" onclick="selectPollInvitees(true)">Select all</button>
+              <button type="button" onclick="selectPollInvitees(false)">Clear</button>
+              <span id="pollInviteeCount">Choose an event to load its participants.</span>
+            </div>
+            <div id="pollInvitees" style="max-height:260px;overflow:auto;background:white;padding:10px;border:1px solid #ddd;border-radius:6px;">Choose an event to load its participants.</div>
           </div>
 
           <div class="form-group">
@@ -923,7 +935,9 @@
         participation_section: document.getElementById('participation_section').value || null,
         important_section: document.getElementById('important_section').value || null,
         faq_title: document.getElementById('faq_title').value || 'Read the FAQs',
-        faq_link: document.getElementById('faq_link').value || null
+        faq_link: document.getElementById('faq_link').value || null,
+        event_id: document.getElementById('pollEvent').value,
+        invitee_emails: Array.from(document.querySelectorAll('.poll-invitee-check:checked')).map(input => input.value)
       };
 
       try {
@@ -959,32 +973,25 @@
           return;
         }
 
-        let html = '<table class="polls-table"><thead><tr><th><input type="checkbox" id="selectAllPolls" onchange="toggleSelectAllPolls()"></th><th>Title</th><th>Created</th><th>Votes</th><th>Expected</th><th>Public Voting Link</th><th>Actions</th></tr></thead><tbody>';
+        let html = '<table class="polls-table"><thead><tr><th><input type="checkbox" id="selectAllPolls" onchange="toggleSelectAllPolls()"></th><th>Title</th><th>Created</th><th>Responses</th><th>Can’t attend</th><th>No response</th><th>Expected</th><th>Actions</th></tr></thead><tbody>';
 
         polls.forEach(poll => {
           const createdDate = new Date(poll.created_at).toLocaleDateString();
           const totalVotes = (poll.counts.date1 || 0) + (poll.counts.date2 || 0) + (poll.counts.date3 || 0) + (poll.counts.none || 0);
-          const votingUrl = `${window.location.origin}/poll-vote?token=${poll.id}`;
 
           html += `
             <tr>
               <td><input type="checkbox" class="poll-checkbox" data-poll-id="${poll.id}"></td>
               <td>${poll.title}</td>
               <td>${createdDate}</td>
-              <td>${totalVotes}</td>
+              <td>${poll.counts.responded || 0}</td>
+              <td>${poll.counts.cannot_attend || 0}</td>
+              <td>${poll.counts.no_response || 0}</td>
               <td>${poll.expected}</td>
               <td>
-                <div class="token-display">
-                  ${votingUrl}
-                  <button class="copy-btn" onclick="copyToken('${votingUrl}')">Copy</button>
-                </div>
-              </td>
-              <td>
                 <div class="poll-actions">
-                  <button onclick="showDetailedVotes('${poll.id}')">View Votes</button>
-                  <button onclick="window.open('/poll-vote?token=${poll.id}', '_blank')">Vote</button>
+                  <button onclick="showPollTracking('${poll.id}')">Responses & Emails</button>
                   <button onclick="window.open('/poll-results?token=${poll.id}', '_blank')">Results</button>
-                  <button onclick="showEmailModal('${poll.id}', '${poll.title}')">📧 Email</button>
                   ${poll.timer_end ? `<button onclick="showExtendDeadlineModal('${poll.id}', '${poll.title}')">⏱️ Extend</button>` : ''}
                   <button class="danger" onclick="deletePoll('${poll.id}')">Delete</button>
                 </div>
@@ -1009,6 +1016,76 @@
       } catch (error) {
         pollsList.innerHTML = '<div class="error-message">Failed to load polls</div>';
       }
+    }
+
+    let pollInviteeRows = [];
+    async function loadPollEvents() {
+      const select = document.getElementById('pollEvent');
+      if (!select) return;
+      try {
+        const response = await fetch(`${API_BASE}/events`);
+        if (!response.ok) throw new Error('Could not load events');
+        const events = await response.json();
+        select.innerHTML = '<option value="">Select an event</option>' + events.filter(item => !item.is_failed).map(item => `<option value="${item.id}">${escapePollText(item.name)}${item.date ? ` — ${escapePollText(item.date)}` : ''}</option>`).join('');
+      } catch (error) {
+        select.innerHTML = '<option value="">Events could not be loaded</option>';
+      }
+    }
+    function escapePollText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    }
+    document.getElementById('pollEvent')?.addEventListener('change', (event) => loadPollEventParticipants(event.target.value));
+    async function loadPollEventParticipants(eventId, selectedEmails = null) {
+      const container = document.getElementById('pollInvitees');
+      container.textContent = 'Loading participants…';
+      pollInviteeRows = [];
+      document.getElementById('pollInviteeCount').textContent = '';
+      if (!eventId) { container.textContent = 'Choose an event to load its participants.'; return; }
+      try {
+        const response = await fetch(`${API_BASE}/events/${eventId}/poll-invitees`);
+        const people = await response.json();
+        if (!response.ok) throw new Error(people.error || 'Could not load participants');
+        pollInviteeRows = people;
+        const selected = selectedEmails ? new Set(selectedEmails.map(email => email.toLowerCase())) : null;
+        container.innerHTML = people.length ? people.map(person => `<label style="display:flex;gap:10px;align-items:center;padding:7px;border-bottom:1px solid #eee;"><input type="checkbox" class="poll-invitee-check" value="${escapePollText(person.email)}" ${!selected || selected.has(person.email.toLowerCase()) ? 'checked' : ''}><span>${escapePollText(person.name)} <small style="color:#777">${escapePollText(person.email)}</small></span></label>`).join('') : 'This event has no recorded participants.';
+        updatePollInviteeCount();
+        container.querySelectorAll('input').forEach(input => input.addEventListener('change', updatePollInviteeCount));
+      } catch (error) { container.textContent = error.message; }
+    }
+    function selectPollInvitees(checked) {
+      document.querySelectorAll('.poll-invitee-check').forEach(input => input.checked = checked);
+      updatePollInviteeCount();
+    }
+    function updatePollInviteeCount() {
+      const count = document.querySelectorAll('.poll-invitee-check:checked').length;
+      const total = document.querySelectorAll('.poll-invitee-check').length;
+      document.getElementById('pollInviteeCount').textContent = `${count} of ${total} participants selected`;
+    }
+
+    async function showPollTracking(pollId) {
+      try {
+        const response = await fetch(`${API_BASE}/polls/${pollId}/tracking`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load poll tracking');
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+        overlay.style.zIndex = '1200';
+        const statusLabel = {responded:'Responded',cannot_attend:'Can’t attend',no_response:'No response'};
+        const rows = data.invitees.map(person => `<tr><td>${escapePollText(person.name)}</td><td>${escapePollText(person.email)}</td><td>${statusLabel[person.status]}</td><td>${person.choices.map(choice => escapePollText(choice)).join(', ') || '—'}</td><td>${person.responded_at ? new Date(person.responded_at).toLocaleString() : '—'}</td></tr>`).join('');
+        overlay.innerHTML = `<div class="modal" style="max-width:1100px;width:95%;max-height:90vh;overflow:auto;"><h2>Poll response tracking</h2><p>Responded: <b>${data.counts.responded}</b> · Can’t attend: <b>${data.counts.cannot_attend}</b> · No response: <b>${data.counts.no_response}</b></p><p>Use this panel to prepare a recipient list for your email app. Sending stays manual; recording a send logs which recipients you selected.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0;"><label for="pollEmailStatus">Email recipients:</label><select id="pollEmailStatus"><option value="no_response">No response</option><option value="cannot_attend">Can’t attend</option><option value="responded">Responded</option><option value="all">All invitees</option></select><button type="button" id="copyPollEmails">Copy emails</button><button type="button" id="copyPollLinks">Copy personal poll links</button><button type="button" id="recordPollEmail">Record email as sent</button></div><div id="pollEmailFeedback" role="status" style="margin-bottom:10px;"></div><div style="overflow:auto"><table class="polls-table"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Choices</th><th>Submitted</th></tr></thead><tbody>${rows}</tbody></table></div><h3>Email history</h3><ul>${data.email_log.map(entry => `<li>${new Date(entry.recorded_at).toLocaleString()} — ${escapePollText(entry.status_filter)} (${entry.recipient_emails.length} recipients)</li>`).join('') || '<li>No emails recorded yet.</li>'}</ul><div class="modal-actions"><button class="btn-close" type="button">Close</button></div></div>`;
+        document.body.appendChild(overlay);
+        overlay.querySelector('.btn-close').onclick = () => overlay.remove();
+        const getSelectedPeople = () => { const status = overlay.querySelector('#pollEmailStatus').value; return data.invitees.filter(person => status === 'all' || person.status === status); };
+        overlay.querySelector('#copyPollEmails').onclick = async () => { await navigator.clipboard.writeText(getSelectedPeople().map(person => person.email).join(', ')); overlay.querySelector('#pollEmailFeedback').textContent = `${getSelectedPeople().length} recipient emails copied.`; };
+        overlay.querySelector('#copyPollLinks').onclick = async () => { await navigator.clipboard.writeText(getSelectedPeople().map(person => `${person.name} <${person.email}>: ${window.location.origin}/poll-vote?token=${pollId}&invite=${person.access_token}`).join('\n')); overlay.querySelector('#pollEmailFeedback').textContent = `${getSelectedPeople().length} personal links copied.`; };
+        overlay.querySelector('#recordPollEmail').onclick = async () => {
+          const status_filter = overlay.querySelector('#pollEmailStatus').value;
+          const saved = await fetch(`${API_BASE}/polls/${pollId}/email-log`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status_filter}) });
+          const result = await saved.json();
+          if (!saved.ok) throw new Error(result.error || 'Could not record email');
+          overlay.querySelector('#pollEmailFeedback').textContent = `Recorded ${result.recipients} recipients at ${new Date(result.recorded_at).toLocaleString()}. This records a manual send; it does not send email.`;
+        };
+      } catch (error) { showMessage(error.message, 'error'); }
     }
 
     function toggleSelectAllPolls() {
@@ -1428,6 +1505,10 @@
       if (votingLinkDisplay) {
         votingLinkDisplay.textContent = pollData.vote_url;
       }
+      const inviteLinksDisplay = document.getElementById('inviteLinksDisplay');
+      if (inviteLinksDisplay) {
+        inviteLinksDisplay.textContent = (pollData.invite_urls || []).map(person => `${person.name} <${person.email}>\n${person.url}`).join('\n\n');
+      }
 
       // Generate email template with pre-formatted values
       const expected = formData.expected || 0;
@@ -1609,6 +1690,12 @@
       });
     }
 
+    function copyPersonalInviteLinks() {
+      const links = document.getElementById('inviteLinksDisplay')?.textContent || '';
+      navigator.clipboard.writeText(links).then(() => showMessage('Personal invitation links copied.', 'success'))
+        .catch(() => showMessage('Could not copy links. Select the list and copy it manually.', 'error'));
+    }
+
     function goToManagePolls() {
       loadPolls();
       switchTab('manage');
@@ -1640,6 +1727,8 @@
         important_section: document.getElementById('important_section').value,
         faq_title: document.getElementById('faq_title').value,
         faq_link: document.getElementById('faq_link').value,
+        event_id: document.getElementById('pollEvent').value,
+        invitee_emails: Array.from(document.querySelectorAll('.poll-invitee-check:checked')).map(input => input.value),
         createdAt: new Date().toLocaleString()
       };
 
@@ -1682,7 +1771,7 @@
       savedPollsList.innerHTML = html;
     }
 
-    function editSavedPoll(draftId) {
+    async function editSavedPoll(draftId) {
       const savedPolls = JSON.parse(localStorage.getItem('savedPolls') || '[]');
       const poll = savedPolls.find(p => p.id === draftId);
 
@@ -1707,12 +1796,14 @@
       document.getElementById('important_section').value = poll.important_section;
       document.getElementById('faq_title').value = poll.faq_title;
       document.getElementById('faq_link').value = poll.faq_link;
+      document.getElementById('pollEvent').value = poll.event_id || '';
+      await loadPollEventParticipants(poll.event_id, poll.invitee_emails || []);
 
       switchTab('create');
       showMessage('Draft loaded. Edit and create the poll when ready', 'success');
     }
 
-    function sendSavedPoll(draftId) {
+    async function sendSavedPoll(draftId) {
       const savedPolls = JSON.parse(localStorage.getItem('savedPolls') || '[]');
       const poll = savedPolls.find(p => p.id === draftId);
 
@@ -1737,6 +1828,8 @@
       document.getElementById('important_section').value = poll.important_section;
       document.getElementById('faq_title').value = poll.faq_title;
       document.getElementById('faq_link').value = poll.faq_link;
+      document.getElementById('pollEvent').value = poll.event_id || '';
+      await loadPollEventParticipants(poll.event_id, poll.invitee_emails || []);
 
       switchTab('create');
       document.getElementById('pollForm').dispatchEvent(new Event('submit'));
@@ -1806,6 +1899,7 @@
     }
 
     startKeepAlive();
+    loadPollEvents();
   </script>
   <script src="/nav-active.js" defer></script>
       </main>

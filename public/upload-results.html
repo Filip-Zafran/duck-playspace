@@ -14,6 +14,11 @@
     .results-form { display: grid; gap: 16px; max-width: 640px; }
     .results-form label { display: grid; gap: 6px; font-weight: 700; }
     .results-form select, .results-form input[type="file"] { width: 100%; padding: 10px 12px; border: 1px solid #cfd3dd; border-radius: 7px; background: white; font: inherit; }
+    .manual-attendance { margin-top: 26px; padding-top: 24px; border-top: 1px solid #e1e4eb; }
+    .manual-attendance h3 { margin: 0 0 8px; }
+    .manual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+    .manual-grid label { display: grid; gap: 7px; font-weight: 700; }
+    .manual-grid textarea { width: 100%; min-height: 150px; padding: 10px 12px; border: 1px solid #cfd3dd; border-radius: 7px; font: inherit; resize: vertical; box-sizing: border-box; }
     .results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .results-button { padding: 10px 16px; border: 0; border-radius: 7px; background: #667eea; color: white; font: inherit; font-weight: 700; cursor: pointer; }
     .results-button.secondary { background: #64748b; }
@@ -39,28 +44,26 @@
           <div class="header-subtitle">Upload event results</div>
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="/home" class="primary-nav-link">Home</a>
-          <a href="/data-filters" class="primary-nav-link active">Data</a>
-          <a href="/communication" class="primary-nav-link">Communication</a>
+          <a href="/home" class="primary-nav-link nav-home">Home</a>
+          <a href="/data-filters" class="primary-nav-link nav-data active">Data</a>
+          <a href="/communication" class="primary-nav-link nav-communication">Comms</a>
+          <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
         </nav>
       </header>
       <nav class="navbar" aria-label="Data and communication tools">
         <a href="/upload-data" class="nav-link">Upload Data</a>
-        <a href="/upload-results" class="nav-link active">Upload results</a>
+        <a href="/data-filters" class="nav-link">Users</a>
         <a href="/groups" class="nav-link">Groups</a>
         <a href="/events" class="nav-link">Event Planner</a>
-        <a href="/poll" class="nav-link">Polls</a>
-        <a href="/feedback" class="nav-link">Feedback</a>
-        <a href="/communication" class="nav-link">E-mails</a>
-        <a href="/quiz-editor/coc-2026" class="nav-link">Code of Conduct Quiz</a>
+        <a href="/upload-results" class="nav-link active">Upload results</a>
       </nav>
 
       <main class="content upload-results-page">
         <section class="results-panel">
           <h2>Upload event attendance results</h2>
           <p class="results-intro">Choose an existing event and upload a CSV or Excel file listing every participant on its roster with an explicit Yes or No attendance result.</p>
-          <div class="results-callout"><strong>This import updates event attendance only.</strong> It does not change RSVP status, payments, likes, matches, or date-attendance statistics.</div>
+          <div class="results-callout"><strong>Both methods update event attendance only.</strong> They do not change poll responses, payments, likes, matches, or date-attendance statistics.</div>
 
           <form id="attendanceForm" class="results-form">
             <label for="eventSelect">Event
@@ -80,6 +83,24 @@
               <button class="results-button" type="submit">Review results</button>
             </div>
           </form>
+          <section class="manual-attendance" aria-labelledby="manualAttendanceHeading">
+            <h3 id="manualAttendanceHeading">Or enter attendance manually</h3>
+            <p class="results-help">Paste emails separated by commas, semicolons, spaces, or new lines. Put every person on the selected event roster into exactly one list. A person with no response is left with unknown attendance, not marked absent.</p>
+            <div class="manual-grid">
+              <label for="attendedEmails">Attended — Yes
+                <textarea id="attendedEmails" placeholder="alex@example.com&#10;sam@example.com"></textarea>
+              </label>
+              <label for="noEmails">Responded No — did not attend
+                <textarea id="noEmails" placeholder="jordan@example.com"></textarea>
+              </label>
+              <label for="noResponseEmails">Did not respond — attendance unknown
+                <textarea id="noResponseEmails" placeholder="casey@example.com"></textarea>
+              </label>
+            </div>
+            <div class="results-actions">
+              <button id="reviewManual" class="results-button" type="button">Review manual results</button>
+            </div>
+          </section>
           <div id="resultsPreview" class="results-preview" aria-live="polite"></div>
         </section>
       </main>
@@ -92,6 +113,7 @@
     const preview = document.getElementById('resultsPreview');
     let reviewedFile = null;
     let reviewedEventId = null;
+    let reviewedManual = null;
 
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -128,6 +150,7 @@
     eventSelect.addEventListener('change', () => {
       reviewedFile = null;
       reviewedEventId = null;
+      reviewedManual = null;
       preview.classList.remove('visible');
       document.getElementById('templateButton').disabled = !eventSelect.value;
     });
@@ -135,8 +158,15 @@
     attendanceFile.addEventListener('change', () => {
       reviewedFile = null;
       reviewedEventId = null;
+      reviewedManual = null;
       preview.classList.remove('visible');
     });
+
+    const manualFields = ['attendedEmails', 'noEmails', 'noResponseEmails'];
+    manualFields.forEach(id => document.getElementById(id).addEventListener('input', () => {
+      reviewedManual = null;
+      preview.classList.remove('visible');
+    }));
 
     document.getElementById('templateButton').addEventListener('click', () => {
       if (eventSelect.value) window.location.href = `/api/events/${encodeURIComponent(eventSelect.value)}/attendance-template`;
@@ -147,6 +177,7 @@
       const eventId = eventSelect.value;
       const file = attendanceFile.files[0];
       if (!eventId || !file) return;
+      reviewedManual = null;
       preview.classList.add('visible');
       preview.classList.remove('error');
       preview.textContent = 'Checking the file…';
@@ -167,6 +198,59 @@
         showPreview(escapeHtml(error.message), true);
       }
     });
+
+    document.getElementById('reviewManual').addEventListener('click', async () => {
+      const eventId = eventSelect.value;
+      if (!eventId) {
+        showPreview('Choose an event before reviewing manual results.', true);
+        return;
+      }
+      const lists = {
+        attended: document.getElementById('attendedEmails').value,
+        notAttending: document.getElementById('noEmails').value,
+        noResponse: document.getElementById('noResponseEmails').value
+      };
+      preview.classList.add('visible');
+      preview.classList.remove('error');
+      preview.textContent = 'Checking the email lists…';
+      try {
+        const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/attendance-manual`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'preview', lists })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not review the manual results.');
+        reviewedManual = { eventId, lists };
+        reviewedFile = null;
+        reviewedEventId = null;
+        showPreview(`<strong>Ready to save: ${escapeHtml(result.eventName)}</strong>${result.eventDate ? ` · ${escapeHtml(String(result.eventDate).slice(0, 10))}` : ''}<ul><li>${result.attended} marked attended</li><li>${result.notAttending} marked did not attend</li><li>${result.noResponse} left unknown because they did not respond</li></ul><div class="results-actions" style="margin-top:14px"><button class="results-button" type="button" id="confirmManual">Confirm and save manual results</button></div>`);
+        document.getElementById('confirmManual').addEventListener('click', confirmManual);
+      } catch (error) {
+        reviewedManual = null;
+        showPreview(escapeHtml(error.message), true);
+      }
+    });
+
+    async function confirmManual() {
+      if (!reviewedManual) return;
+      if (!window.confirm('Save these manual event attendance results? No response will remain unknown, and poll responses and date statistics will not be changed.')) return;
+      const { eventId, lists } = reviewedManual;
+      showPreview('Saving manual attendance results…');
+      try {
+        const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/attendance-manual`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'commit', lists })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not save manual attendance results.');
+        reviewedManual = null;
+        showPreview(`<strong>Saved.</strong> Updated attendance for ${result.updated} people in ${escapeHtml(result.eventName)}. ${result.noResponse} people remain unknown because they did not respond.`);
+      } catch (error) {
+        showPreview(escapeHtml(error.message), true);
+      }
+    }
 
     async function confirmImport() {
       if (!reviewedFile || !reviewedEventId) return;
@@ -201,5 +285,6 @@
 
     loadEvents();
   </script>
+  <script src="/nav-active.js" defer></script>
 </body>
 </html>

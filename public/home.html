@@ -20,26 +20,15 @@
           <div class="header-subtitle">You're in the flock</div>
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="/home" class="primary-nav-link active">Home</a>
-          <a href="/data-filters" class="primary-nav-link">Data</a>
-          <a href="/communication" class="primary-nav-link">Communication</a>
+          <a href="/home" class="primary-nav-link nav-home active">Home</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/communication" class="primary-nav-link nav-communication">Comms</a>
+          <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
         </nav>
       </header>
 
-      <nav class="navbar" aria-label="Data and communication tools">
-        <a href="/upload-data" class="nav-link">Upload Data</a>
-        <a href="/upload-results" class="nav-link">Upload results</a>
-        <a href="/groups" class="nav-link">Groups</a>
-        <a href="/events" class="nav-link">Event Planner</a>
-        <a href="/poll" class="nav-link">Polls</a>
-        <a href="/feedback" class="nav-link">Feedback</a>
-        <a href="/communication" class="nav-link">E-mails</a>
-        <a href="/quiz-editor/coc-2026" class="nav-link">Code of Conduct Quiz</a>
-      </nav>
-
-
-      <main class="content">
+<main class="content">
         <h2>Hello, <span class="highlight">Admin Duck!</span></h2>
         <p>
           Welcome to your cozy Play Space. This is where you manage events, create polls, and bring your flock together for unforgettable moments.
@@ -54,124 +43,81 @@
         </div>
 
         <!-- Tools & Features Guide -->
-        <div style="margin-top: 3rem;">
-          <h3 style="font-size: 1.3rem; font-weight: 900; margin-bottom: 1.5rem; color: #000;">📚 Tools & Features Guide</h3>
+        <section style="margin-top:3rem;">
+          <h3 style="font-size:1.5rem;font-weight:900;margin-bottom:.6rem;color:#000;">📚 How to use Duck Playspace</h3>
+          <p style="color:#555;margin:0 0 1.5rem;">Choose <strong>Data</strong> or <strong>Comms</strong> in the top navigation. Their subpages appear directly underneath. Event planning is in <strong>Data → Event Planner</strong>.</p>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
-            <!-- Upload Data Card -->
-            <div style="background: white; border: 2px solid #667eea; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">📤</div>
-              <h4 style="font-weight: 700; color: #667eea; margin-bottom: 0.5rem; font-size: 1.1rem;">Upload Data</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Import participant information from CSV files. This is the first step to populate your participant database with names, emails, preferences, and other details.</p>
-              <a href="/upload-data" style="color: #667eea; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Upload Data →</a>
-            </div>
-
-            <!-- Data & Filters Card -->
-            <div style="background: white; border: 2px solid #ff6b9d; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">🔍</div>
-              <h4 style="font-weight: 700; color: #ff6b9d; margin-bottom: 0.5rem; font-size: 1.1rem;">Data & Filters</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">View all participant data in table format. Filter by gender, relationship style, main intention, venue preferences, and more. Search for specific participants and export data as needed.</p>
-              <a href="/data-filters" style="color: #ff6b9d; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Data & Filters →</a>
-            </div>
-
-            <!-- Groups Card -->
-            <div style="background: white; border: 2px solid #a78bfa; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">👥</div>
-              <h4 style="font-weight: 700; color: #a78bfa; margin-bottom: 0.5rem; font-size: 1.1rem;">Groups</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">View pre-organized groups based on relationship style and main intention. Groups are automatically categorized (6 women + 6 men for regular groups, 12 for LGBTQ+). Click on any person's name to view their full profile.</p>
-              <a href="/groups" style="color: #a78bfa; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Groups →</a>
-            </div>
-
-            <!-- Events Card -->
-            <div style="background: white; border: 2px solid #f59e0b; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">📅</div>
-              <h4 style="font-weight: 700; color: #f59e0b; margin-bottom: 0.5rem; font-size: 1.1rem;">Events</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Manage events and create custom events. View event details organized by group type. Use the Custom Event box to search, add participants, and assign them to 4 primary slots or backup list. Each event shows venue voting and participant responsiveness ratings.</p>
-              <a href="/events" style="color: #f59e0b; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Events →</a>
-            </div>
-
-            <!-- Polls Card -->
-            <div style="background: white; border: 2px solid #10b981; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">📋</div>
-              <h4 style="font-weight: 700; color: #10b981; margin-bottom: 0.5rem; font-size: 1.1rem;">Polls</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Create and manage polls for event scheduling and participant feedback. Set up poll details, add FAQ links, and track RSVP responses. Generate shareable poll links and monitor real-time vote counts with location preferences.</p>
-              <a href="/poll" style="color: #10b981; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Polls →</a>
-            </div>
-
-            <!-- Dashboard Card -->
-            <div style="background: white; border: 2px solid #667eea; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">💬</div>
-              <h4 style="font-weight: 700; color: #667eea; margin-bottom: 0.5rem; font-size: 1.1rem;">Feedback</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Create anonymous or named feedback forms with custom questions, optional timers, shareable links, and copyable HTML invitations.</p>
-              <a href="/feedback" style="color: #667eea; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Feedback →</a>
-            </div>
-
-            <!-- Dashboard Card -->
-            <div style="background: white; border: 2px solid #06b6d4; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">📊</div>
-              <h4 style="font-weight: 700; color: #06b6d4; margin-bottom: 0.5rem; font-size: 1.1rem;">Dashboard</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Central hub for participant records, event imports, RSVP and attendance, fees, payments, rewards, reports, and date statistics. Includes participant, event, participation, and date stats sections.</p>
-              <a href="/dashboard" style="color: #06b6d4; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Dashboard →</a>
-            </div>
-
-            <!-- Communication Card -->
-            <div style="background: white; border: 2px solid #ec4899; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">✉️</div>
-              <h4 style="font-weight: 700; color: #db2777; margin-bottom: 0.5rem; font-size: 1.1rem;">Communication</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Browse communication guidance and email templates, edit HTML and preview messages, and open the Code of Conduct quiz editor.</p>
-              <a href="/communication" style="color: #db2777; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Go to Communication →</a>
-              <span style="color:#777; font-size:.9rem;"> · </span>
-              <a href="/quiz-editor/coc-2026" style="color: #db2777; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Edit quiz</a>
-            </div>
-
-            <!-- Availability Card -->
-            <div style="background: white; border: 2px solid #14b8a6; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">🗓️</div>
-              <h4 style="font-weight: 700; color: #0f766e; margin-bottom: 0.5rem; font-size: 1.1rem;">Meetup Availability</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Review submitted availability responses and export them as CSV. The January 2027 response deadline has passed; the public form is closed.</p>
-              <a href="/january-availability-admin" style="color: #0f766e; font-weight: 600; text-decoration: none; font-size: 0.9rem;">View responses →</a>
-              <span style="color:#777; font-size:.9rem;"> · </span>
-              <a href="/january-availability" style="color: #0f766e; font-weight: 600; text-decoration: none; font-size: 0.9rem;">View closed form</a>
-            </div>
-
-            <!-- Public attendee tools Card -->
-            <div style="background: white; border: 2px solid #8b5cf6; border-radius: 12px; padding: 1.5rem; transition: transform 0.2s;">
-              <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">🔗</div>
-              <h4 style="font-weight: 700; color: #7c3aed; margin-bottom: 0.5rem; font-size: 1.1rem;">Attendee Pages</h4>
-              <p style="font-size: 0.9rem; color: #555; margin-bottom: 1rem;">Open the public Code of Conduct quiz. Poll voting and feedback forms use share links created in their admin tools; the January availability form is closed.</p>
-              <a href="/quiz-public/coc-2026" style="color: #7c3aed; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Open public quiz →</a>
-              <span style="color:#777; font-size:.9rem;"> · </span>
-              <a href="/january-availability" style="color: #7c3aed; font-weight: 600; text-decoration: none; font-size: 0.9rem;">Closed availability form</a>
-            </div>
+          <h4 style="margin:1.5rem 0 .8rem;color:#4937a8;">Data</h4>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;">
+            <article style="background:#fff;border:2px solid #667eea;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#4f46b5;">Upload Data</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Import participant records from an Excel file. Review the preview before uploading. New email addresses add people; matching email addresses update their existing participant details.</p>
+              <a href="/upload-data">Open Upload Data →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #ff6b9d;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#db2777;">Users</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Browse participant records in a searchable, filterable table. Use the filters to find people by their saved details and preferences.</p>
+              <a href="/data-filters">Open Users →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #a78bfa;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#7c3aed;">Groups</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Browse participants grouped by relationship style, intention, and gender. Groups start closed; open a section to see its people and profile details.</p>
+              <a href="/groups">Open Groups →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #f59e0b;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#b45309;">Event Planner</h4>
+              <p style="margin:0 0 .8rem;color:#555;"><strong>To plan an event, go to Data → Event Planner.</strong> Browse the available participants, use the orientation filter, or create a custom event. Search and add people, assign primary places and backups, and review venue preferences and responsiveness information.</p>
+              <a href="/events">Open Event Planner →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #14b8a6;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#0f766e;">Upload results</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Choose one existing event and either upload a complete Yes/No file or enter three email lists: attended, responded No, and did not respond. Review before saving. No response stays unknown rather than being marked absent; date-attendance statistics are separate.</p>
+              <a href="/upload-results">Open Upload results →</a>
+            </article>
           </div>
-        </div>
 
-        <!-- Getting Started Tips -->
-        <div style="margin-top: 3rem; padding: 2rem; background: linear-gradient(135deg, rgba(255, 91, 146, 0.1) 0%, rgba(74, 144, 226, 0.1) 100%); border-radius: 12px; border: 2px solid #000;">
-          <h3 style="font-size: 1.3rem; font-weight: 900; margin-bottom: 1rem; color: #000;">🚀 Getting Started</h3>
-          <ul style="list-style: none; padding: 0;">
-            <li style="margin-bottom: 0.8rem; padding-left: 2rem; position: relative;">
-              <span style="position: absolute; left: 0;">1️⃣</span>
-              <span style="font-weight: 700;">Upload Data</span> - Start by uploading your participant list with all their information
-            </li>
-            <li style="margin-bottom: 0.8rem; padding-left: 2rem; position: relative;">
-              <span style="position: absolute; left: 0;">2️⃣</span>
-              <span style="font-weight: 700;">Review Groups</span> - Check the Groups section to see how participants are organized
-            </li>
-            <li style="margin-bottom: 0.8rem; padding-left: 2rem; position: relative;">
-              <span style="position: absolute; left: 0;">3️⃣</span>
-              <span style="font-weight: 700;">Create Events</span> - Build custom events with your selected participants
-            </li>
-            <li style="margin-bottom: 0.8rem; padding-left: 2rem; position: relative;">
-              <span style="position: absolute; left: 0;">4️⃣</span>
-              <span style="font-weight: 700;">Create Polls</span> - Send out polls to gather RSVPs and venue preferences
-            </li>
-            <li style="padding-left: 2rem; position: relative;">
-              <span style="position: absolute; left: 0;">5️⃣</span>
-              <span style="font-weight: 700;">Track in Dashboard</span> - Monitor all responses and attendance in the Dashboard
-            </li>
-          </ul>
-        </div>
+          <h4 style="margin:2rem 0 .8rem;color:#c0266b;">Comms</h4>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;">
+            <article style="background:#fff;border:2px solid #10b981;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#047857;">Polls</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Create scheduling polls with date options and event details, then manage votes and results. Poll tracking separates invitees into <strong>Responded</strong>, <strong>Can’t attend</strong>, and <strong>No response</strong>. Use personal poll links when you need responses tied to specific invitees.</p>
+              <a href="/poll">Open Polls →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #667eea;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#4f46b5;">Feedback</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Create forms with written, rating, yes/no, and choice questions. Share the public form link, review responses and results, then close or delete a form when finished.</p>
+              <a href="/feedback">Open Feedback →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #ec4899;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#be185d;">E-mails</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Use the communication guidance and email templates, edit or preview message HTML, and open the Poll recipient builder. Select a poll and recipient status, send the email using your email service, then record it as sent here. That record logs the chosen group, recipients, and time; it does not send or verify delivery.</p>
+              <a href="/communication">Open E-mails →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#7c3aed;">Code of Conduct Quiz</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Edit quiz questions, answers, and explanations here. Attendees use the public quiz link shared with them; the editor is for admins.</p>
+              <a href="/quiz-editor/coc-2026">Open quiz editor →</a>
+              <span style="color:#777;"> · </span><a href="/quiz-public/coc-2026">Open public quiz →</a>
+            </article>
+          </div>
+
+          <h4 style="margin:2rem 0 .8rem;color:#0891b2;">Users Dashboard</h4>
+          <article style="background:#fff;border:2px solid #06b6d4;border-radius:12px;padding:1.25rem;">
+            <p style="margin:0 0 .8rem;color:#555;">Use the Users Dashboard tabs to manage participant details and status, review or import event records, update RSVP and event attendance, and record date-specific likes and matches. Event attendance and date-attendance statistics are stored separately.</p>
+            <a href="/dashboard">Open Users Dashboard →</a>
+          </article>
+        </section>
+
+        <section style="margin-top:2rem;padding:1.5rem;background:linear-gradient(135deg,rgba(255,91,146,.1),rgba(74,144,226,.1));border-radius:12px;border:2px solid #d6d9e5;">
+          <h3 style="font-size:1.3rem;font-weight:900;margin:0 0 .8rem;color:#000;">🚀 A simple workflow</h3>
+          <ol style="margin:0;padding-left:1.4rem;color:#333;">
+            <li style="margin:.45rem 0;">Upload or update participant records in <strong>Data → Upload Data</strong>.</li>
+            <li style="margin:.45rem 0;">Review the groups, then plan the event in <strong>Data → Event Planner</strong>.</li>
+            <li style="margin:.45rem 0;">Create a scheduling poll in <strong>Comms → Polls</strong> and use <strong>Comms → E-mails</strong> to prepare messages and track poll follow-ups.</li>
+            <li style="margin:.45rem 0;">After the event, record each person as Yes or No in <strong>Data → Upload results</strong>.</li>
+            <li style="margin:.45rem 0;">Use <strong>Users Dashboard</strong> for event records, participation, and separate date outcomes.</li>
+          </ol>
+        </section>
 
         <div style="margin-top: 3rem; text-align: center;">
           <img src="images/Kinky Dee.png" alt="Kinky Dee" style="max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
