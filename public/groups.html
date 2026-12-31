@@ -523,29 +523,24 @@
           </div>
           <div class="header-subtitle">Analytics & Insights</div>
         </div>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="/home" class="primary-nav-link">Home</a>
+          <a href="/data-filters" class="primary-nav-link active">Data</a>
+          <a href="/communication" class="primary-nav-link">Communication</a>
+          <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
+        </nav>
       </header>
 
-      <nav class="navbar">
-        <a href="/home" class="nav-link">Home</a>
-        <details class="nav-dropdown active">
-          <summary class="nav-link">Data <span class="nav-chevron" aria-hidden="true">▾</span></summary>
-          <div class="nav-dropdown-menu">
-            <a href="/upload-data" class="nav-link">Upload Data</a>
-            <a href="/data-filters" class="nav-link">Data</a>
-            <a href="/groups" class="nav-link active">Groups</a>
-            <a href="/events" class="nav-link">Event Planner</a>
-          </div>
-        </details>
-        <details class="nav-dropdown">
-          <summary class="nav-link">Communication <span class="nav-chevron" aria-hidden="true">▾</span></summary>
-          <div class="nav-dropdown-menu">
-            <a href="/poll" class="nav-link">Polls</a>
-            <a href="/feedback" class="nav-link">Feedback</a>
-            <a href="/communication" class="nav-link">E-mails</a>
-          </div>
-        </details>
-        <button id="logoutBtn" class="nav-link nav-logout" type="button">Logout</button>
+      <nav class="navbar" aria-label="Data and communication tools">
+        <a href="/upload-data" class="nav-link">Upload Data</a>
+        <a href="/data-filters" class="nav-link">Data</a>
+        <a href="/groups" class="nav-link active">Groups</a>
+        <a href="/events" class="nav-link">Event Planner</a>
+        <a href="/poll" class="nav-link">Polls</a>
+        <a href="/feedback" class="nav-link">Feedback</a>
+        <a href="/communication" class="nav-link">E-mails</a>
       </nav>
+
 
       <main class="content">
         <div class="dashboard-wrapper">
