@@ -566,6 +566,10 @@
       margin: 0;
     }
 
+    .event-category-grid > .event-group.is-open {
+      grid-column: 1 / -1;
+    }
+
     .event-group-header {
       background: #667eea;
       color: white;
@@ -1294,12 +1298,13 @@
           <span class="event-group-total">${totalCount} people</span>
           <span class="event-group-breakdown">${womenCount}W / ${menCount}M / ${diverseCount} Diverse</span>
         `;
+        groupHeader.querySelector('.event-group-toggle').classList.add('collapsed');
         groupHeader.onclick = () => toggleEventGroup(eventGroup);
         eventGroup.appendChild(groupHeader);
 
         // Create content container
         const contentDiv = document.createElement('div');
-        contentDiv.className = 'event-group-content';
+        contentDiv.className = 'event-group-content collapsed';
 
         // Create the date card with all content
         const card = document.createElement('div');
@@ -1343,6 +1348,7 @@
         card.innerHTML = headerHTML + actionsHTML + venueHTML + slotsHTML;
         contentDiv.appendChild(card);
         eventGroup.appendChild(contentDiv);
+        eventGroup.dataset.groupOrder = categoryGrid.children.length;
         categoryGrid.appendChild(eventGroup);
       });
 
@@ -1654,9 +1660,38 @@
     function toggleEventGroup(eventGroupElement) {
       const content = eventGroupElement.querySelector('.event-group-content');
       const toggle = eventGroupElement.querySelector('.event-group-toggle');
+      const categoryGrid = eventGroupElement.parentElement;
+      const isOpening = content.classList.contains('collapsed');
 
-      content.classList.toggle('collapsed');
-      toggle.classList.toggle('collapsed');
+      if (isOpening) {
+        categoryGrid.querySelectorAll('.event-group.is-open').forEach((openGroup) => {
+          const openContent = openGroup.querySelector('.event-group-content');
+          const openToggle = openGroup.querySelector('.event-group-toggle');
+          openContent.classList.add('collapsed');
+          openToggle.classList.add('collapsed');
+          openGroup.classList.remove('is-open');
+          restoreEventGroupOrder(openGroup, categoryGrid);
+        });
+
+        content.classList.remove('collapsed');
+        toggle.classList.remove('collapsed');
+        eventGroupElement.classList.add('is-open');
+        categoryGrid.appendChild(eventGroupElement);
+      } else {
+        content.classList.add('collapsed');
+        toggle.classList.add('collapsed');
+        eventGroupElement.classList.remove('is-open');
+        restoreEventGroupOrder(eventGroupElement, categoryGrid);
+      }
+    }
+
+    function restoreEventGroupOrder(eventGroupElement, categoryGrid) {
+      const groupOrder = Number(eventGroupElement.dataset.groupOrder);
+      const nextGroup = [...categoryGrid.children].find((group) =>
+        group !== eventGroupElement && Number(group.dataset.groupOrder) > groupOrder
+      );
+      if (nextGroup) categoryGrid.insertBefore(eventGroupElement, nextGroup);
+      else categoryGrid.appendChild(eventGroupElement);
     }
 
     function removeFromSlot(slotKey) {
