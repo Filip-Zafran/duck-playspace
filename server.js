@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import multer from 'multer';
 import XLSX from 'xlsx';
 import { initializeDatabase, getPool } from './db.js';
+import { PostgresSessionStore } from './postgres-session-store.js';
 import { parseEventUpload } from './event-import.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -31,6 +32,7 @@ app.use(express.static('public'));
 
 app.use(session({
   secret: sessionSecret,
+  store: new PostgresSessionStore({ ttlMs: 3600000 }),
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -48,6 +50,12 @@ try {
   console.error('Failed to initialize database:', error);
   process.exit(1);
 }
+
+const sessionCleanup = setInterval(() => {
+  getPool().query('DELETE FROM app_sessions WHERE expire <= NOW()')
+    .catch((error) => console.error('Failed to clean expired sessions:', error));
+}, 15 * 60 * 1000);
+sessionCleanup.unref();
 
 // Auth middleware
 function requireAuth(req, res, next) {

@@ -35,6 +35,16 @@ const pool = new Pool({
 export async function initializeDatabase() {
   try {
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS app_sessions (
+        sid TEXT PRIMARY KEY,
+        sess JSONB NOT NULL,
+        expire TIMESTAMPTZ NOT NULL
+      )
+    `);
+    await pool.query('CREATE INDEX IF NOT EXISTS app_sessions_expire_idx ON app_sessions (expire)');
+    await pool.query('DELETE FROM app_sessions WHERE expire <= NOW()');
+
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS imported_data (
         id SERIAL PRIMARY KEY,
         data JSONB NOT NULL,
