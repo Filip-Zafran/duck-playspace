@@ -12,6 +12,16 @@
       padding: 20px;
     }
 
+    .ordering-note {
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      border: 1px solid #d6dcff;
+      border-radius: 8px;
+      background: #f5f6ff;
+      color: #454b63;
+      line-height: 1.5;
+    }
+
     .dates-container {
       display: flex;
       flex-direction: column;
@@ -959,6 +969,7 @@
           </div>
 
           <div id="datesContent" style="display: none;">
+            <div class="ordering-note">Event groups follow their preset category order, not group size. Within each gender’s slots, younger people come first. For the same age, people marked declined come first, then people with older attendance dates; people without an attendance date come before those with one. Bi/Pan participants can appear in both Straight/Bi and LGBTQ+ groups.</div>
             <div class="orientation-filter">
               <label for="orientationFilter">Show group:</label>
               <select id="orientationFilter" onchange="setOrientationFilter(this.value)">
