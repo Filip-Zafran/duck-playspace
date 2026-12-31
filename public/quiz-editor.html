@@ -259,21 +259,28 @@
           </div>
           <div class="header-subtitle">Quiz Editor</div>
         </div>
-        <div style="display: flex; gap: 1rem; align-items: center;">
-          <a href="/communication" class="btn btn-primary" style="padding: 8px 16px; text-decoration: none; font-weight: 600; border-radius: 5px;">Back to Communication</a>
-          <button id="logoutBtn" class="btn btn-logout">Logout</button>
-        </div>
       </header>
 
       <nav class="navbar">
         <a href="/home" class="nav-link">Home</a>
-        <a href="/upload-data" class="nav-link">Upload Data</a>
-        <a href="/data-filters" class="nav-link">Data</a>
-        <a href="/groups" class="nav-link">Groups</a>
-        <a href="/events" class="nav-link">Event Planner</a>
-        <a href="/poll" class="nav-link">Polls</a>
-        <a href="/feedback" class="nav-link">Feedback</a>
-        <a href="/communication" class="nav-link active">Communication</a>
+        <details class="nav-dropdown">
+          <summary class="nav-link">Data <span class="nav-chevron" aria-hidden="true">▾</span></summary>
+          <div class="nav-dropdown-menu">
+            <a href="/upload-data" class="nav-link">Upload Data</a>
+            <a href="/data-filters" class="nav-link">Data</a>
+            <a href="/groups" class="nav-link">Groups</a>
+            <a href="/events" class="nav-link">Event Planner</a>
+          </div>
+        </details>
+        <details class="nav-dropdown active">
+          <summary class="nav-link">Communication <span class="nav-chevron" aria-hidden="true">▾</span></summary>
+          <div class="nav-dropdown-menu">
+            <a href="/poll" class="nav-link">Polls</a>
+            <a href="/feedback" class="nav-link">Feedback</a>
+            <a href="/communication" class="nav-link">E-mails</a>
+          </div>
+        </details>
+        <button id="logoutBtn" class="nav-link nav-logout" type="button">Logout</button>
       </nav>
 
       <main class="content">
