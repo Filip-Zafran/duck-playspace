@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload Results - Duck Playspace</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .upload-results-page { max-width: 980px; margin: 0 auto; }
+    .results-panel { background: white; border: 1px solid #e1e4eb; border-radius: 12px; padding: 24px; box-shadow: 0 3px 12px rgba(20, 30, 55, 0.06); }
+    .results-panel h2 { margin: 0 0 8px; }
+    .results-intro { color: #555; line-height: 1.55; margin: 0 0 20px; }
+    .results-callout { background: #f3f5ff; border-left: 4px solid #667eea; padding: 12px 14px; border-radius: 6px; margin: 18px 0; line-height: 1.5; }
+    .results-form { display: grid; gap: 16px; max-width: 640px; }
+    .results-form label { display: grid; gap: 6px; font-weight: 700; }
+    .results-form select, .results-form input[type="file"] { width: 100%; padding: 10px 12px; border: 1px solid #cfd3dd; border-radius: 7px; background: white; font: inherit; }
+    .results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .results-button { padding: 10px 16px; border: 0; border-radius: 7px; background: #667eea; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    .results-button.secondary { background: #64748b; }
+    .results-button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .results-preview { display: none; margin-top: 20px; padding: 16px; border: 1px solid #d6dcff; background: #f8f9ff; border-radius: 8px; line-height: 1.55; }
+    .results-preview.visible { display: block; }
+    .results-preview.error { border-color: #efb4b4; background: #fff6f6; color: #8d2424; }
+    .results-preview ul { margin: 8px 0 0; padding-left: 22px; }
+    .results-help { color: #666; font-size: 0.92rem; margin: 0; }
+    @media (max-width: 640px) { .results-panel { padding: 18px; } .results-actions > button { width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <div class="page-bg grid-bg"></div>
+    <div class="container">
+      <header class="header">
+        <div>
+          <div style="display:flex;align-items:center;gap:1rem">
+            <img src="images/DDA-logo.png" alt="DDA Logo" style="height:50px;width:auto">
+            <h1>Duck Playspace</h1>
+          </div>
+          <div class="header-subtitle">Upload event results</div>
+        </div>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="/home" class="primary-nav-link">Home</a>
+          <a href="/data-filters" class="primary-nav-link active">Data</a>
+          <a href="/communication" class="primary-nav-link">Communication</a>
+          <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
+        </nav>
+      </header>
+      <nav class="navbar" aria-label="Data and communication tools">
+        <a href="/upload-data" class="nav-link">Upload Data</a>
+        <a href="/upload-results" class="nav-link active">Upload results</a>
+        <a href="/groups" class="nav-link">Groups</a>
+        <a href="/events" class="nav-link">Event Planner</a>
+        <a href="/poll" class="nav-link">Polls</a>
+        <a href="/feedback" class="nav-link">Feedback</a>
+        <a href="/communication" class="nav-link">E-mails</a>
+        <a href="/quiz-editor/coc-2026" class="nav-link">Code of Conduct Quiz</a>
+      </nav>
+
+      <main class="content upload-results-page">
+        <section class="results-panel">
+          <h2>Upload event attendance results</h2>
+          <p class="results-intro">Choose an existing event and upload a CSV or Excel file listing every participant on its roster with an explicit Yes or No attendance result.</p>
+          <div class="results-callout"><strong>This import updates event attendance only.</strong> It does not change RSVP status, payments, likes, matches, or date-attendance statistics.</div>
+
+          <form id="attendanceForm" class="results-form">
+            <label for="eventSelect">Event
+              <select id="eventSelect" required>
+                <option value="">Loading events…</option>
+              </select>
+            </label>
+            <p class="results-help">You can download a template prefilled with the participants already saved on the event. Include everyone and set Attended to Yes or No for each row.</p>
+            <div class="results-actions">
+              <button id="templateButton" class="results-button secondary" type="button" disabled>Download attendance template</button>
+            </div>
+            <label for="attendanceFile">Results file (.csv, .xls, .xlsx)
+              <input id="attendanceFile" type="file" accept=".csv,.xls,.xlsx" required>
+            </label>
+            <p class="results-help">Required columns: <strong>Participant Email</strong> and <strong>Attended</strong>. Use Yes or No for every participant. The selected event supplies the event identity.</p>
+            <div class="results-actions">
+              <button class="results-button" type="submit">Review results</button>
+            </div>
+          </form>
+          <div id="resultsPreview" class="results-preview" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const eventSelect = document.getElementById('eventSelect');
+    const attendanceFile = document.getElementById('attendanceFile');
+    const preview = document.getElementById('resultsPreview');
+    let reviewedFile = null;
+    let reviewedEventId = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+    }
+
+    function showPreview(html, isError = false) {
+      preview.innerHTML = html;
+      preview.classList.add('visible');
+      preview.classList.toggle('error', isError);
+    }
+
+    async function loadEvents() {
+      try {
+        const response = await fetch('/api/events');
+        const events = await response.json();
+        if (!response.ok) throw new Error(events.error || 'Could not load events.');
+        eventSelect.innerHTML = '<option value="">Choose an event…</option>';
+        events.filter(item => !item.is_failed).forEach(item => {
+          const option = document.createElement('option');
+          option.value = item.id;
+          const date = item.date ? ` · ${String(item.date).slice(0, 10)}` : '';
+          option.textContent = `${item.name}${date}`;
+          eventSelect.appendChild(option);
+        });
+        if (eventSelect.options.length === 1) {
+          eventSelect.innerHTML = '<option value="">No events available</option>';
+        }
+      } catch (error) {
+        eventSelect.innerHTML = '<option value="">Could not load events</option>';
+        showPreview(escapeHtml(error.message), true);
+      }
+    }
+
+    eventSelect.addEventListener('change', () => {
+      reviewedFile = null;
+      reviewedEventId = null;
+      preview.classList.remove('visible');
+      document.getElementById('templateButton').disabled = !eventSelect.value;
+    });
+
+    attendanceFile.addEventListener('change', () => {
+      reviewedFile = null;
+      reviewedEventId = null;
+      preview.classList.remove('visible');
+    });
+
+    document.getElementById('templateButton').addEventListener('click', () => {
+      if (eventSelect.value) window.location.href = `/api/events/${encodeURIComponent(eventSelect.value)}/attendance-template`;
+    });
+
+    document.getElementById('attendanceForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const eventId = eventSelect.value;
+      const file = attendanceFile.files[0];
+      if (!eventId || !file) return;
+      preview.classList.add('visible');
+      preview.classList.remove('error');
+      preview.textContent = 'Checking the file…';
+      try {
+        const body = new FormData();
+        body.append('file', file);
+        body.append('preview', 'true');
+        const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/attendance-import`, { method: 'POST', body });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not review the attendance file.');
+        reviewedFile = file;
+        reviewedEventId = eventId;
+        showPreview(`<strong>Ready to save: ${escapeHtml(result.eventName)}</strong>${result.eventDate ? ` · ${escapeHtml(String(result.eventDate).slice(0, 10))}` : ''}<ul><li>${result.total} participant rows</li><li>${result.attended} marked Yes</li><li>${result.notAttended} marked No</li><li>${result.newParticipationRecords} new event attendance records</li></ul><div class="results-actions" style="margin-top:14px"><button class="results-button" type="button" id="confirmImport">Confirm and save attendance</button></div>`);
+        document.getElementById('confirmImport').addEventListener('click', confirmImport);
+      } catch (error) {
+        reviewedFile = null;
+        reviewedEventId = null;
+        showPreview(escapeHtml(error.message), true);
+      }
+    });
+
+    async function confirmImport() {
+      if (!reviewedFile || !reviewedEventId) return;
+      if (!window.confirm('Save these Yes/No attendance results for the selected event? Other event, payment, and date-stat data will not be changed.')) return;
+      const file = reviewedFile;
+      const eventId = reviewedEventId;
+      showPreview('Saving attendance results…');
+      try {
+        const body = new FormData();
+        body.append('file', file);
+        body.append('commit', 'true');
+        const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/attendance-import`, { method: 'POST', body });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not save attendance results.');
+        reviewedFile = null;
+        reviewedEventId = null;
+        showPreview(`<strong>Saved.</strong> Updated attendance for ${result.updated} participants in ${escapeHtml(result.eventName)}.`);
+      } catch (error) {
+        showPreview(escapeHtml(error.message), true);
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      try {
+        const response = await fetch('/logout', { method: 'POST' });
+        const result = await response.json();
+        if (result.success) window.location.href = '/';
+      } catch (error) {
+        showPreview(escapeHtml(error.message || 'Logout failed.'), true);
+      }
+    });
+
+    loadEvents();
+  </script>
+</body>
+</html>

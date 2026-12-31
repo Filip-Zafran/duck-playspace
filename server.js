@@ -188,6 +188,14 @@ app.get('/events', (req, res) => {
   }
 });
 
+app.get('/upload-results', (req, res) => {
+  if (!req.session.authenticated) {
+    res.redirect('/');
+  } else {
+    res.sendFile(path.join(__dirname, 'public', 'upload-results.html'));
+  }
+});
+
 app.get('/dates', (req, res) => {
   // Redirect old /dates route to /events
   res.redirect('/events');
@@ -1795,6 +1803,168 @@ app.post('/api/events/import', requireAuth, upload.single('file'), async (req, r
   } catch (error) {
     console.error('Error importing event data:', error);
     res.status(400).json({ error: error.message || 'Could not import event data.' });
+  }
+});
+
+// Download a prefilled attendance template for one existing event.
+app.get('/api/events/:eventId/attendance-template', requireAuth, async (req, res) => {
+  try {
+    const eventResult = await getPool().query(
+      'SELECT id, name, is_failed FROM events WHERE id = $1',
+      [req.params.eventId]
+    );
+    if (!eventResult.rows.length) return res.status(404).send('Event not found.');
+    if (eventResult.rows[0].is_failed) return res.status(400).send('Failed events cannot receive attendance results.');
+
+    const participants = await getPool().query(`
+      SELECT ep.email,
+        (SELECT data->>'Name' FROM imported_data
+         WHERE LOWER(COALESCE(data->>'Email', data->>'email')) = LOWER(ep.email)
+         ORDER BY id LIMIT 1) AS participant_name
+      FROM event_participation ep
+      WHERE ep.event_id = $1
+      ORDER BY LOWER(ep.email)
+    `, [req.params.eventId]);
+    const csvValue = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['Participant Name', 'Participant Email', 'Attended'].map(csvValue).join(','),
+      ...participants.rows.map(row => [row.participant_name, row.email, ''].map(csvValue).join(','))
+    ];
+    const safeName = eventResult.rows[0].name.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'event';
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeName}-attendance-template.csv"`);
+    res.send(`\uFEFF${lines.join('\r\n')}`);
+  } catch (error) {
+    console.error('Error creating attendance template:', error);
+    res.status(500).send('Could not create the attendance template.');
+  }
+});
+
+// Import attendance only for a selected existing event. Other event and date fields stay untouched.
+app.post('/api/events/:eventId/attendance-import', requireAuth, upload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a CSV or Excel attendance file.' });
+  const extension = path.extname(req.file.originalname).toLowerCase();
+  if (!['.csv', '.xls', '.xlsx'].includes(extension)) {
+    return res.status(400).json({ error: 'Choose a CSV (.csv) or Excel (.xls, .xlsx) file.' });
+  }
+
+  const normalizeHeader = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const parseAttendance = (value, rowNumber) => {
+    const normalized = String(value ?? '').trim().toLowerCase();
+    if (['yes', 'y', 'true', '1', 'attended'].includes(normalized)) return true;
+    if (['no', 'n', 'false', '0', 'notattended', 'absent'].includes(normalized)) return false;
+    throw new Error(`Row ${rowNumber}: Attended must be Yes or No.`);
+  };
+
+  try {
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer', raw: false });
+    const sheetName = workbook.SheetNames[0];
+    if (!sheetName) return res.status(400).json({ error: 'The file has no worksheet.' });
+    const sourceRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '', raw: false });
+    if (!sourceRows.length) return res.status(400).json({ error: 'The file has no participant rows.' });
+    const headers = new Set(Object.keys(sourceRows[0]).map(normalizeHeader));
+    if (!headers.has('participantemail') && !headers.has('email')) {
+      return res.status(400).json({ error: 'The file must include a Participant Email column.' });
+    }
+    if (!headers.has('attended') && !headers.has('attendedevent') && !headers.has('attendance')) {
+      return res.status(400).json({ error: 'The file must include an Attended column with Yes or No for every participant.' });
+    }
+
+    const rows = sourceRows.map((source, index) => {
+      const values = new Map(Object.entries(source).map(([key, value]) => [normalizeHeader(key), value]));
+      const emailValue = values.get('participantemail') ?? values.get('email');
+      const attendanceValue = values.get('attended') ?? values.get('attendedevent') ?? values.get('attendance');
+      const email = String(emailValue ?? '').trim();
+      const rowNumber = index + 2;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error(`Row ${rowNumber}: Enter a valid Participant Email.`);
+      }
+      return { rowNumber, email, attended: parseAttendance(attendanceValue, rowNumber) };
+    });
+
+    const seenEmails = new Set();
+    for (const row of rows) {
+      const key = row.email.toLowerCase();
+      if (seenEmails.has(key)) throw new Error(`Row ${row.rowNumber}: ${row.email} appears more than once.`);
+      seenEmails.add(key);
+    }
+
+    const validateRows = async (queryable, lockEvent = false) => {
+      const eventResult = await queryable.query(
+        `SELECT id, name, date, is_failed FROM events WHERE id = $1${lockEvent ? ' FOR UPDATE' : ''}`,
+        [req.params.eventId]
+      );
+      if (!eventResult.rows.length) throw Object.assign(new Error('Selected event was not found.'), { status: 404 });
+      const event = eventResult.rows[0];
+      if (event.is_failed) throw Object.assign(new Error('Attendance results cannot be uploaded for a failed event.'), { status: 400 });
+
+      const existingResult = await queryable.query(
+        'SELECT email FROM event_participation WHERE event_id = $1', [event.id]
+      );
+      const existingEmails = new Set(existingResult.rows.map(row => String(row.email).toLowerCase()));
+      const missingEmails = [...existingEmails].filter(email => !seenEmails.has(email));
+      if (missingEmails.length) {
+        throw Object.assign(new Error(`The file is missing ${missingEmails.length} participant(s) already on this event roster: ${missingEmails.slice(0, 8).join(', ')}${missingEmails.length > 8 ? ', …' : ''}. Include everyone and mark each Yes or No.`), { status: 400 });
+      }
+
+      const participantsResult = await queryable.query(`
+        SELECT DISTINCT ON (LOWER(COALESCE(data->>'Email', data->>'email')))
+          COALESCE(data->>'Email', data->>'email') AS email
+        FROM imported_data
+        WHERE LOWER(COALESCE(data->>'Email', data->>'email')) = ANY($1::text[])
+        ORDER BY LOWER(COALESCE(data->>'Email', data->>'email')), id
+      `, [rows.map(row => row.email.toLowerCase())]);
+      const canonicalByEmail = new Map(participantsResult.rows.map(row => [row.email.toLowerCase(), row.email]));
+      const unknownEmails = rows.filter(row => !canonicalByEmail.has(row.email.toLowerCase())).map(row => row.email);
+      if (unknownEmails.length) {
+        throw Object.assign(new Error(`These emails are not in participant data: ${unknownEmails.slice(0, 8).join(', ')}${unknownEmails.length > 8 ? ', …' : ''}. Add or correct the participant records first.`), { status: 400 });
+      }
+      return { event, canonicalByEmail, existingEmails };
+    };
+
+    if (req.body.preview === 'true') {
+      const validated = await validateRows(getPool());
+      const existingCount = rows.filter(row => validated.existingEmails.has(row.email.toLowerCase())).length;
+      return res.json({
+        eventId: validated.event.id,
+        eventName: validated.event.name,
+        eventDate: validated.event.date,
+        total: rows.length,
+        attended: rows.filter(row => row.attended).length,
+        notAttended: rows.filter(row => !row.attended).length,
+        newParticipationRecords: rows.length - existingCount
+      });
+    }
+    if (req.body.commit !== 'true') {
+      return res.status(400).json({ error: 'Review the attendance preview before saving.' });
+    }
+
+    const client = await getPool().connect();
+    try {
+      await client.query('BEGIN');
+      const validated = await validateRows(client, true);
+      for (const row of rows) {
+        const canonicalEmail = validated.canonicalByEmail.get(row.email.toLowerCase());
+        await client.query(`
+          INSERT INTO event_participation (event_id, email, attended)
+          VALUES ($1, $2, $3)
+          ON CONFLICT (event_id, email) DO UPDATE SET
+            attended = EXCLUDED.attended,
+            updated_at = NOW()
+        `, [validated.event.id, canonicalEmail, row.attended]);
+      }
+      await refreshParticipantRollups(client, [...validated.canonicalByEmail.values()]);
+      await client.query('COMMIT');
+      res.json({ eventId: validated.event.id, eventName: validated.event.name, updated: rows.length });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error('Error importing event attendance:', error);
+    res.status(error.status || 400).json({ error: error.message || 'Could not import event attendance.' });
   }
 });
 
