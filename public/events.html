@@ -534,6 +534,38 @@
       overflow: hidden;
     }
 
+    .event-category-box {
+      margin-bottom: 24px;
+      padding: 16px;
+      border: 2px solid #d5d9e8;
+      border-radius: 16px;
+      background: #f8f9fc;
+    }
+
+    .event-category--mono { border-color: #c9b9ee; background: #f7f3ff; }
+    .event-category--poly { border-color: #a7dce0; background: #f0fbfc; }
+    .event-category--friends { border-color: #f0c995; background: #fff8ef; }
+    .event-category--queer { border-color: #e8b3d2; background: #fff5fa; }
+    .event-category--straight { border-color: #b7c9ee; background: #f3f7ff; }
+
+    .event-category-title {
+      margin: 0 0 14px;
+      color: #20283a;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .event-category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .event-category-grid .event-group {
+      min-width: 0;
+      margin: 0;
+    }
+
     .event-group-header {
       background: #667eea;
       color: white;
@@ -615,6 +647,14 @@
     }
 
     @media (max-width: 680px) {
+      .event-category-box {
+        padding: 12px;
+      }
+
+      .event-category-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
       .event-group-header {
         grid-template-columns: minmax(0, 1fr) auto;
         padding: 12px;
@@ -1209,17 +1249,33 @@
 
       container.innerHTML = '';
       let displayedGroupCount = 0;
+      const categoryGrids = new Map();
+
+      function getCategory(dateName) {
+        if (dateName.startsWith('Mono')) return { title: 'Mono', type: 'mono' };
+        if (dateName.startsWith('Poly/ENM')) return { title: 'Poly/ENM', type: 'poly' };
+        if (dateName.startsWith('Friends')) return { title: 'Friends', type: 'friends' };
+        if (dateName.startsWith('Gay/Lesbian/Bi/Queer')) return { title: 'Queer', type: 'queer' };
+        return { title: 'Straight/Bi', type: 'straight' };
+      }
 
       Object.entries(dates).forEach(([dateName, people]) => {
         const orientation = ['Straight', 'LGBTQ+', 'Other / Not specified'].find(label => dateName.endsWith(` — ${label}`));
         if (selectedOrientationFilter !== 'all' && selectedOrientationFilter !== orientation) return;
         displayedGroupCount++;
+        const category = getCategory(dateName);
+        let categoryGrid = categoryGrids.get(category.title);
+        if (!categoryGrid) {
+          const categoryBox = document.createElement('section');
+          categoryBox.className = `event-category-box event-category--${category.type}`;
+          categoryBox.innerHTML = `<h2 class="event-category-title">${category.title}</h2><div class="event-category-grid"></div>`;
+          categoryGrid = categoryBox.querySelector('.event-category-grid');
+          categoryGrids.set(category.title, categoryGrid);
+          container.appendChild(categoryBox);
+        }
+
         const eventGroup = document.createElement('div');
-        const groupType = dateName.startsWith('Mono') ? 'mono'
-          : dateName.startsWith('Poly/ENM') ? 'poly'
-          : dateName.startsWith('Friends') ? 'friends'
-          : dateName.startsWith('Gay/Lesbian/Bi/Queer') ? 'queer'
-          : 'default';
+        const groupType = category.type === 'straight' ? 'default' : category.type;
         eventGroup.className = `event-group${groupType === 'default' ? '' : ` event-group--${groupType}`}`;
 
         const womenCount = people.filter(p => getEventGender(p) === 'Woman').length;
@@ -1287,7 +1343,7 @@
         card.innerHTML = headerHTML + actionsHTML + venueHTML + slotsHTML;
         contentDiv.appendChild(card);
         eventGroup.appendChild(contentDiv);
-        container.appendChild(eventGroup);
+        categoryGrid.appendChild(eventGroup);
       });
 
       noDates.style.display = displayedGroupCount === 0 ? 'block' : 'none';
