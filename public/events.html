@@ -539,17 +539,98 @@
       color: white;
       padding: 15px 20px;
       cursor: pointer;
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
       gap: 10px;
       font-weight: 700;
       font-size: 16px;
       user-select: none;
-      transition: background 0.3s;
+      transition: filter 0.2s;
     }
 
     .event-group-header:hover {
-      background: #764ba2;
+      filter: brightness(0.92);
+    }
+
+    .event-group--mono {
+      border-color: #7050bd;
+    }
+
+    .event-group--mono .event-group-header {
+      background: #7050bd;
+    }
+
+    .event-group--poly {
+      border-color: #087f8c;
+    }
+
+    .event-group--poly .event-group-header {
+      background: #087f8c;
+    }
+
+    .event-group--friends {
+      border-color: #bd6b16;
+    }
+
+    .event-group--friends .event-group-header {
+      background: #bd6b16;
+    }
+
+    .event-group--queer {
+      border-color: #b83280;
+    }
+
+    .event-group--queer .event-group-header {
+      background: #b83280;
+    }
+
+    .event-group-leading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .event-group-name {
+      overflow-wrap: anywhere;
+    }
+
+    .event-group-total {
+      justify-self: center;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 999px;
+      background: #fff3bf;
+      color: #493500;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .event-group-breakdown {
+      justify-self: end;
+      text-align: right;
+    }
+
+    @media (max-width: 680px) {
+      .event-group-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 12px;
+        font-size: 14px;
+      }
+
+      .event-group-total {
+        justify-self: end;
+      }
+
+      .event-group-breakdown {
+        grid-column: 1 / -1;
+        justify-self: center;
+        text-align: center;
+        font-size: 12px;
+      }
     }
 
     .event-group-toggle {
@@ -1134,7 +1215,12 @@
         if (selectedOrientationFilter !== 'all' && selectedOrientationFilter !== orientation) return;
         displayedGroupCount++;
         const eventGroup = document.createElement('div');
-        eventGroup.className = 'event-group';
+        const groupType = dateName.startsWith('Mono') ? 'mono'
+          : dateName.startsWith('Poly/ENM') ? 'poly'
+          : dateName.startsWith('Friends') ? 'friends'
+          : dateName.startsWith('Gay/Lesbian/Bi/Queer') ? 'queer'
+          : 'default';
+        eventGroup.className = `event-group${groupType === 'default' ? '' : ` event-group--${groupType}`}`;
 
         const womenCount = people.filter(p => getEventGender(p) === 'Woman').length;
         const menCount = people.filter(p => getEventGender(p) === 'Man').length;
@@ -1144,7 +1230,14 @@
         // Create collapsible header
         const groupHeader = document.createElement('div');
         groupHeader.className = 'event-group-header';
-        groupHeader.innerHTML = `<span class="event-group-toggle">▼</span> ${dateName} (${womenCount}W / ${menCount}M / ${diverseCount} Diverse / ${totalCount} total)`;
+        groupHeader.innerHTML = `
+          <span class="event-group-leading">
+            <span class="event-group-toggle">▼</span>
+            <span class="event-group-name">${dateName}</span>
+          </span>
+          <span class="event-group-total">${totalCount} people</span>
+          <span class="event-group-breakdown">${womenCount}W / ${menCount}M / ${diverseCount} Diverse</span>
+        `;
         groupHeader.onclick = () => toggleEventGroup(eventGroup);
         eventGroup.appendChild(groupHeader);
 
