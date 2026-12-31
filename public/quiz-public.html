@@ -350,7 +350,7 @@
         const progressResponse = await fetch(`/api/quiz-progress/${QUIZ_ID}?voter_token=${voterToken}`);
         const progress = await progressResponse.json();
 
-        renderQuiz(progress);
+        renderQuiz(progress, await loadCompletionData(progress));
       } catch (error) {
         console.error('Error loading quiz:', error);
         document.getElementById('quizContainer').innerHTML = `
@@ -362,27 +362,26 @@
       }
     }
 
-    function renderQuiz(progress) {
+    async function loadCompletionData(progress) {
+      if (!progress.completed) return null;
+      const response = await fetch(`/api/quiz-completion/${QUIZ_ID}?voter_token=${voterToken}`);
+      if (!response.ok) return null;
+      return response.json();
+    }
+
+    function renderQuiz(progress, completionData = null) {
       const container = document.getElementById('quizContainer');
       container.innerHTML = '';
+      userAnswers = progress.answers || {};
 
-      const percent = progress.percent_correct;
-      const completed = progress.completed;
-
-      if (completed) {
-        renderCompletionCard(container);
+      if (progress.completed) {
+        renderCompletionCard(container, completionData);
       } else {
         renderQuestionsCard(container, progress);
       }
     }
 
-    function renderCompletionCard(container) {
-      const completionData = quizData.reward_address ? {
-        location: quizData.reward_location,
-        address: quizData.reward_address,
-        time: quizData.meeting_time
-      } : null;
-
+    function renderCompletionCard(container, completionData) {
       let html = `
         <div class="completion-card">
           <div class="completion-icon">🎉</div>
@@ -425,10 +424,10 @@
           <div class="quiz-title">${escapeHtml(quizData.title)}</div>
           <div class="quiz-description">${escapeHtml(quizData.description || 'Test your knowledge of our Code of Conduct')}</div>
           <div class="progress-bar-container">
-            <div class="progress-bar" style="width: ${progress.percent_correct}%"></div>
+          <div class="progress-bar" style="width: ${progress.all_answered ? 100 : (progress.submitted_answers / Math.max(progress.total_questions, 1)) * 100}%"></div>
           </div>
           <div class="progress-text">
-            ${progress.correct_answers} of ${progress.total_questions} questions answered correctly
+            ${progress.all_answered ? 'All questions answered. Your score is checked privately.' : `${progress.submitted_answers} of ${progress.total_questions} questions answered`}
           </div>
         </div>
       `;
@@ -448,21 +447,8 @@
 
         const letters = ['A', 'B', 'C'];
         letters.forEach(letter => {
-          const isCorrect = letter === question.correct_answer;
           const isSelected = answered === letter;
-          let optionClass = 'option';
-
-          if (answered) {
-            if (isSelected && isCorrect) {
-              optionClass += ' selected correct';
-            } else if (isSelected && !isCorrect) {
-              optionClass += ' selected incorrect';
-            } else if (isCorrect) {
-              optionClass += ' correct';
-            }
-          } else if (isSelected) {
-            optionClass += ' selected';
-          }
+          const optionClass = isSelected ? 'option selected' : 'option';
 
           html += `
             <label class="${optionClass}" onclick="selectAnswer(${question.id}, '${letter}')">
@@ -475,12 +461,8 @@
         });
 
         if (answered) {
-          const isCorrect = answered === question.correct_answer;
           html += `
-            <div class="feedback ${isCorrect ? 'correct' : 'incorrect'}">
-              <strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect'}</strong><br>
-              ${escapeHtml(question.explanation || (isCorrect ? 'Great job!' : 'Try reading the Code of Conduct again.'))}
-            </div>
+            <div class="feedback">Answer recorded.</div>
           `;
         }
 
@@ -492,13 +474,6 @@
 
       container.innerHTML = html;
 
-      // Load previous answers
-      quizData.questions.forEach(q => {
-        const radio = document.querySelector(`input[name="q${q.id}"]:checked`);
-        if (radio) {
-          userAnswers[q.id] = radio.value;
-        }
-      });
     }
 
     async function selectAnswer(questionId, letter) {
@@ -517,13 +492,13 @@
           })
         });
 
-        const result = await response.json();
+        if (!response.ok) throw new Error('Failed to save answer');
 
         // Refresh progress
         const progressResponse = await fetch(`/api/quiz-progress/${QUIZ_ID}?voter_token=${voterToken}`);
         const progress = await progressResponse.json();
 
-        renderQuiz(progress);
+        renderQuiz(progress, await loadCompletionData(progress));
       } catch (error) {
         console.error('Error submitting answer:', error);
         alert('Error recording your answer. Please try again.');

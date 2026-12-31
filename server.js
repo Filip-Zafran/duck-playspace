@@ -2244,7 +2244,10 @@ app.get('/api/quizzes/:quizId', async (req, res) => {
     const { quizId } = req.params;
     const pool = getPool();
 
-    const quizResult = await pool.query('SELECT * FROM quizzes WHERE id = $1', [quizId]);
+    const quizResult = await pool.query(
+      'SELECT id, title, description, required_score_percent FROM quizzes WHERE id = $1',
+      [quizId]
+    );
     if (quizResult.rows.length === 0) {
       return res.status(404).json({ error: 'Quiz not found' });
     }
@@ -2252,7 +2255,7 @@ app.get('/api/quizzes/:quizId', async (req, res) => {
     const quiz = quizResult.rows[0];
 
     const questionsResult = await pool.query(
-      `SELECT * FROM quiz_questions WHERE quiz_id = $1 ORDER BY display_order ASC`,
+      `SELECT id, question_text FROM quiz_questions WHERE quiz_id = $1 ORDER BY display_order ASC`,
       [quizId]
     );
 
@@ -2270,9 +2273,7 @@ app.get('/api/quizzes/:quizId', async (req, res) => {
       return {
         id: q.id,
         question_text: q.question_text,
-        options,
-        correct_answer: q.correct_answer,
-        explanation: q.explanation
+        options
       };
     }));
 
@@ -2282,6 +2283,44 @@ app.get('/api/quizzes/:quizId', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching quiz:', error);
+    res.status(500).json({ error: 'Failed to fetch quiz' });
+  }
+});
+
+app.get('/api/admin/quizzes/:quizId', requireAuth, async (req, res) => {
+  try {
+    const { quizId } = req.params;
+    const pool = getPool();
+    const quizResult = await pool.query('SELECT * FROM quizzes WHERE id = $1', [quizId]);
+    if (quizResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Quiz not found' });
+    }
+
+    const questionsResult = await pool.query(
+      'SELECT * FROM quiz_questions WHERE quiz_id = $1 ORDER BY display_order ASC',
+      [quizId]
+    );
+    const questions = await Promise.all(questionsResult.rows.map(async (question) => {
+      const optionsResult = await pool.query(
+        'SELECT option_letter, option_text FROM quiz_options WHERE question_id = $1 ORDER BY option_letter ASC',
+        [question.id]
+      );
+      const options = {};
+      optionsResult.rows.forEach((option) => {
+        options[option.option_letter] = option.option_text;
+      });
+      return {
+        id: question.id,
+        question_text: question.question_text,
+        options,
+        correct_answer: question.correct_answer,
+        explanation: question.explanation
+      };
+    }));
+
+    res.json({ ...quizResult.rows[0], questions });
+  } catch (error) {
+    console.error('Error fetching admin quiz:', error);
     res.status(500).json({ error: 'Failed to fetch quiz' });
   }
 });
@@ -2321,7 +2360,7 @@ app.post('/api/quiz-answer/:quizId', async (req, res) => {
       [quizId, voter_token, question_id, selected_answer.toUpperCase(), is_correct]
     );
 
-    res.json({ is_correct, correct_answer });
+    res.json({ success: true });
   } catch (error) {
     console.error('Error recording answer:', error);
     res.status(500).json({ error: 'Failed to record answer' });
@@ -2356,13 +2395,29 @@ app.get('/api/quiz-progress/:quizId', async (req, res) => {
     const submitted = parseInt(submittedResult.rows[0].count);
     const correct = parseInt(submittedResult.rows[0].correct || 0);
     const percent = totalQuestions > 0 ? Math.round((correct / totalQuestions) * 100) : 0;
+    const quizResult = await pool.query(
+      'SELECT required_score_percent FROM quizzes WHERE id = $1',
+      [quizId]
+    );
+    if (quizResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Quiz not found' });
+    }
+    const allAnswered = submitted === totalQuestions;
+    const completed = allAnswered && percent >= (quizResult.rows[0].required_score_percent || 100);
+    const answersResult = await pool.query(
+      'SELECT question_id, selected_answer FROM quiz_submissions WHERE quiz_id = $1 AND voter_token = $2',
+      [quizId, voter_token]
+    );
+    const answers = Object.fromEntries(answersResult.rows.map((row) => [row.question_id, row.selected_answer]));
 
     res.json({
       total_questions: totalQuestions,
       submitted_answers: submitted,
-      correct_answers: correct,
-      percent_correct: percent,
-      completed: submitted === totalQuestions
+      answers,
+      all_answered: allAnswered,
+      completed,
+      correct_answers: completed ? correct : null,
+      percent_correct: completed ? percent : null
     });
   } catch (error) {
     console.error('Error fetching quiz progress:', error);
@@ -2411,9 +2466,6 @@ app.get('/api/quiz-completion/:quizId', async (req, res) => {
 
     res.json({
       completed: isCompleted,
-      percent_correct: percent,
-      total_questions: totalQuestions,
-      correct_answers: correct,
       reward_location: isCompleted ? quiz.reward_location : null,
       reward_address: isCompleted ? quiz.reward_address : null,
       meeting_time: isCompleted ? quiz.meeting_time : null

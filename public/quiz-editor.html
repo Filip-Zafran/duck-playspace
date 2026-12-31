@@ -297,7 +297,7 @@
 
     async function loadQuiz() {
       try {
-        const response = await fetch(`/api/quizzes/${QUIZ_ID}`);
+        const response = await fetch(`/api/admin/quizzes/${QUIZ_ID}`);
         if (!response.ok) throw new Error('Failed to load quiz');
 
         const quiz = await response.json();
