@@ -292,19 +292,28 @@
     }
 
     .group-card {
+      --group-accent: #667eea;
+      --group-tint: #f0f3ff;
       background: white;
-      border: 2px solid #667eea;
+      border: 2px solid var(--group-accent);
       border-radius: 10px;
       padding: 20px;
       width: 100%;
     }
 
+    .group-mono-long-term { --group-accent: #7050bd; --group-tint: #f3efff; }
+    .group-mono-casual { --group-accent: #9a62c7; --group-tint: #f8f0ff; }
+    .group-poly-long-term { --group-accent: #087f8c; --group-tint: #eefafb; }
+    .group-poly-casual { --group-accent: #42865a; --group-tint: #eff8f1; }
+    .group-friends { --group-accent: #bd6b16; --group-tint: #fff6eb; }
+    .group-lgbtq { --group-accent: #b83280; --group-tint: #fff1f8; }
+
     .group-title {
       font-size: 18px;
       font-weight: 700;
-      color: #667eea;
+      color: var(--group-accent);
       margin-bottom: 15px;
-      border-bottom: 2px solid #667eea;
+      border-bottom: 2px solid var(--group-accent);
       padding-bottom: 10px;
     }
 
@@ -318,9 +327,9 @@
       color: #333;
       margin-bottom: 10px;
       padding: 8px 10px;
-      border-left: 4px solid #667eea;
+      border-left: 4px solid var(--group-accent);
       cursor: pointer;
-      background: #f0f3ff;
+      background: var(--group-tint);
       border-radius: 4px;
       user-select: none;
       display: flex;
@@ -329,7 +338,7 @@
     }
 
     .gender-subgroup-title:hover {
-      background: #e8f0ff;
+      filter: brightness(0.97);
     }
 
     .gender-subgroup-toggle {
@@ -621,6 +630,15 @@
         .forEach(([groupName, people]) => {
         const card = document.createElement('div');
         card.className = 'group-card';
+        const groupClasses = {
+          'Mono Long-Term': 'group-mono-long-term',
+          'Mono Casual': 'group-mono-casual',
+          'Poly/ENM Long-Term': 'group-poly-long-term',
+          'Poly/ENM Casual': 'group-poly-casual',
+          'Friends': 'group-friends',
+          'LGBTQ+': 'group-lgbtq'
+        };
+        card.classList.add(groupClasses[groupName]);
 
         const title = document.createElement('div');
         title.className = 'group-title';
@@ -643,6 +661,7 @@
           const toggle = document.createElement('span');
           toggle.className = 'gender-subgroup-toggle';
           toggle.textContent = '▼';
+          toggle.classList.add('collapsed');
 
           const titleText = document.createElement('span');
           titleText.textContent = `${gender} (${genderPeople.length})`;
@@ -652,7 +671,7 @@
           card.appendChild(genderTitle);
 
           const subgroup = document.createElement('div');
-          subgroup.className = 'gender-subgroup';
+          subgroup.className = 'gender-subgroup collapsed';
 
           // Add click handler to toggle subgroup
           genderTitle.addEventListener('click', () => {
