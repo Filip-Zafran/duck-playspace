@@ -13,16 +13,32 @@ import { parseEventUpload } from './event-import.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'local-development-session-secret');
+const adminPassword = process.env.ADMIN_PASSWORD || (isProduction ? '' : 'duck');
+
+if (isProduction && (sessionSecret.length < 32 || adminPassword.length < 16)) {
+  throw new Error('Production requires SESSION_SECRET (32+ characters) and ADMIN_PASSWORD (16+ characters) environment variables');
+}
+
+if (process.env.RENDER === 'true') {
+  app.set('trust proxy', 1);
+}
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static('public'));
 
 app.use(session({
-  secret: 'duck',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
-  cookie: { maxAge: 3600000 }
+  cookie: {
+    maxAge: 3600000,
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: 'lax'
+  }
 }));
 
 // Initialize database on startup
@@ -59,7 +75,7 @@ app.get('/', (req, res) => {
 app.post('/login', (req, res) => {
   const { password } = req.body;
 
-  if (password === 'duck') {
+  if (typeof password === 'string' && password === adminPassword) {
     req.session.authenticated = true;
     res.json({ success: true });
   } else {
