@@ -23,7 +23,7 @@
     if(!response.ok) throw new Error(result.error||'We could not save your response.');
     title.textContent='Thank you for voting!';
     message.textContent=choice==='yes'?'Your YES response has been recorded. We’re glad you can join us!':'Your NO response has been recorded. Thanks for letting us know.';
-    notice.textContent='We’ll get back to you within 3 days.';
+    notice.textContent=choice==='yes'?'A €5 fee will be requested in our next email to confirm your participation. We’ll get back to you within 3 days.':'We’ll get back to you within 3 days.';
   }
   save().catch(error=>{title.textContent='Your response needs attention';message.textContent=error.message;message.classList.add('error');notice.textContent='Please check that you opened the personal link from your invitation.'});
 </script></body>
