@@ -322,9 +322,36 @@
       font-size: 18px;
       font-weight: 700;
       color: var(--group-accent);
+      margin: 0;
+    }
+
+    .group-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 15px;
       border-bottom: 2px solid var(--group-accent);
       padding-bottom: 10px;
+    }
+
+    .group-download {
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: var(--group-accent);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .group-download:hover { filter: brightness(.92); }
+    .group-download:focus-visible { outline: 3px solid #222; outline-offset: 2px; }
+    @media (max-width: 520px) {
+      .group-heading { align-items: flex-start; flex-direction: column; }
     }
 
     .gender-subgroup {
@@ -652,10 +679,19 @@
         };
         card.classList.add(groupClasses[groupName]);
 
+        const heading = document.createElement('div');
+        heading.className = 'group-heading';
         const title = document.createElement('div');
         title.className = 'group-title';
         title.textContent = `${groupName} (${people.length})`;
-        card.appendChild(title);
+        const download = document.createElement('button');
+        download.className = 'group-download';
+        download.type = 'button';
+        download.textContent = 'Download Excel';
+        download.setAttribute('aria-label', `Download ${groupName} group as Excel workbook`);
+        download.addEventListener('click', () => downloadGroupExport(groupName));
+        heading.append(title, download);
+        card.appendChild(heading);
 
         // Group by gender
         const byGender = {};
@@ -750,6 +786,40 @@
 
         container.appendChild(card);
       });
+    }
+
+    async function downloadGroupExport(groupName) {
+      try {
+        const response = await fetch(`/api/groups/export.xlsx?group=${encodeURIComponent(groupName)}`, {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json' }
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error || `Excel export failed (HTTP ${response.status}).`);
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('spreadsheetml')) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error || 'The server did not return an Excel workbook. Please refresh the page and try again.');
+        }
+
+        const workbook = await response.blob();
+        const suggestedName = response.headers.get('content-disposition')?.match(/filename="?([^";]+)"?/i)?.[1];
+        const filename = suggestedName || `duck-playspace-${groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.xlsx`;
+        const url = URL.createObjectURL(workbook);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error('Could not download group workbook:', error);
+        alert(error instanceof Error ? error.message : 'Could not download the Excel workbook. Please try again.');
+      }
     }
 
     // Bio Modal functionality

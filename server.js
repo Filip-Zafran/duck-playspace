@@ -1307,6 +1307,93 @@ app.post('/api/upload-data', requireAuth, upload.single('file'), async (req, res
 });
 
 // ===== API: Dashboard =====
+app.get('/api/groups/export.xlsx', requireAuth, async (req, res) => {
+  try {
+    const groupName = String(req.query.group || '');
+    const validGroups = new Set([
+      'Mono Long-Term', 'Mono Casual', 'Poly/ENM Long-Term',
+      'Poly/ENM Casual', 'Friends', 'LGBTQ+'
+    ]);
+    if (!validGroups.has(groupName)) return res.status(400).json({ error: 'Choose a valid group to export.' });
+
+    const result = await getPool().query('SELECT data FROM imported_data ORDER BY imported_at ASC');
+    const people = result.rows.map(({ data }) => {
+      const person = data || {};
+      const gender = person.Gender || '';
+      const attractedTo = person['Attracted To'] || '';
+      let sexuality = 'Other';
+      if (gender === 'Man' && attractedTo.includes('Woman')) sexuality = 'Straight';
+      else if (gender === 'Man' && attractedTo.includes('Man')) sexuality = 'Gay';
+      else if (gender === 'Woman' && attractedTo.includes('Man')) sexuality = 'Straight';
+      else if (gender === 'Woman' && attractedTo.includes('Woman')) sexuality = 'Lesbian';
+      else if (attractedTo.includes('Woman') && attractedTo.includes('Man')) sexuality = 'Bi/Pan';
+      else if (attractedTo.includes('Non-binary') || attractedTo.includes('Other')) sexuality = 'Queer';
+      return { ...person, Sexuality: sexuality };
+    });
+
+    const selectedPeople = people.filter(person => {
+      const style = String(person['Relationship Style'] || '').toLowerCase();
+      const intention = String(person['Main Intention'] || '').toLowerCase();
+      const sexuality = String(person.Sexuality || '').toLowerCase();
+      const gender = String(person.Gender || '');
+      const mono = style.includes('mono');
+      const poly = style.includes('poly') || style.includes('enm');
+      const longTerm = intention.includes('long');
+      const casual = intention.includes('casual');
+      const friends = intention.includes('friend');
+      const lgbtq = (gender !== 'Man' && gender !== 'Woman' && gender !== '') ||
+        sexuality.includes('gay') || sexuality.includes('lesbian') || sexuality.includes('bi');
+      if (groupName === 'Mono Long-Term') return mono && longTerm;
+      if (groupName === 'Mono Casual') return mono && casual;
+      if (groupName === 'Poly/ENM Long-Term') return poly && longTerm;
+      if (groupName === 'Poly/ENM Casual') return poly && casual;
+      if (groupName === 'Friends') return friends;
+      return lgbtq;
+    });
+
+    const orientationForExport = person => {
+      const sexuality = String(person.Sexuality || '').toLowerCase();
+      if (/\bstraight\b|\bheterosexual\b/.test(sexuality)) return 'Straight';
+      if (/\bqueer\b|\bgay\b|\blesbian\b|\bbi(?:sexual)?\b|\bpan(?:sexual)?\b/.test(sexuality)) return 'Queer / Gay / Bi / Pan';
+      return 'Not specified';
+    };
+    const workbook = XLSX.utils.book_new();
+    const sections = new Map();
+    for (const person of selectedPeople) {
+      const gender = String(person.Gender || 'Not Specified');
+      const orientation = orientationForExport(person);
+      const key = `${gender} - ${orientation}`;
+      if (!sections.has(key)) sections.set(key, []);
+      sections.get(key).push(person);
+    }
+    if (!sections.size) return res.status(404).json({ error: 'This group has no people to export.' });
+
+    const usedNames = new Set();
+    for (const [sectionName, rows] of sections) {
+      rows.sort((a, b) => (parseInt(a.Age || 0, 10) || 0) - (parseInt(b.Age || 0, 10) || 0));
+      const columns = [...new Set(rows.flatMap(row => Object.keys(row)))];
+      let sheetName = sectionName.replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31).trim() || 'Group';
+      const baseName = sheetName;
+      let suffix = 2;
+      while (usedNames.has(sheetName)) {
+        const ending = ` ${suffix++}`;
+        sheetName = `${baseName.slice(0, 31 - ending.length)}${ending}`;
+      }
+      usedNames.add(sheetName);
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows, { header: columns }), sheetName);
+    }
+
+    const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    const fileGroup = groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    res.setHeader('Content-Disposition', `attachment; filename="duck-playspace-${fileGroup}.xlsx"`);
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(buffer);
+  } catch (error) {
+    console.error('Error exporting group workbook:', error);
+    res.status(500).json({ error: 'Failed to export this group.' });
+  }
+});
+
+
 app.get('/api/dashboard-data', requireAuth, async (req, res) => {
   try {
     const pool = getPool();
