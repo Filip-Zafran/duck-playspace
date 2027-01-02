@@ -285,6 +285,75 @@ body {
 .navbar.nav-section-hidden { display: none !important; }
 .navbar .nav-link[hidden] { display: none !important; }
 
+.events-workflow-pin {
+  position: relative;
+  z-index: 9;
+  margin: 0;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #d6d9e5;
+  background: linear-gradient(135deg, rgba(255, 91, 146, 0.1), rgba(74, 144, 226, 0.1));
+}
+
+.order-explainer {
+  margin: 0;
+  padding: 1.1rem 1.5rem;
+  border-bottom: 1px solid #d6d9e5;
+  background: #f7f6ff;
+  color: #333;
+}
+
+.order-explainer[hidden] {
+  display: none;
+}
+
+.order-explainer h2 {
+  margin: 0 0 0.55rem;
+  color: #342b73;
+  font-size: 1.2rem;
+}
+
+.order-explainer p,
+.order-explainer li {
+  margin: 0 0 0.55rem;
+  color: #444;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.order-explainer ol {
+  margin: 0.5rem 0;
+  padding-left: 1.35rem;
+}
+
+.order-explainer-note {
+  margin-bottom: 0 !important;
+  color: #6b4b10 !important;
+}
+
+.events-workflow-pin[hidden] {
+  display: none;
+}
+
+.events-workflow-pin h2 {
+  margin: 0 0 0.55rem;
+  color: #242033;
+  font-size: 1.08rem;
+}
+
+.events-workflow-pin ol {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.35rem;
+  color: #333;
+  line-height: 1.5;
+}
+
+.events-workflow-pin a {
+  color: #4937a8;
+  font-weight: 700;
+}
+
 .hamburger-menu {
   display: none;
   flex-direction: column;
@@ -433,6 +502,190 @@ body {
   color: #333;
   margin-bottom: 2rem;
   font-weight: 500;
+}
+
+.home-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 2.25rem 0 1.75rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.home-section-tab {
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 0.7rem 1.15rem;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.home-section-tab:hover,
+.home-section-tab.active {
+  background: #fff0f5;
+  border-color: #ff5b92;
+  color: #c0265e;
+}
+
+.home-section-tab:focus-visible {
+  outline: 3px solid #4a90e2;
+  outline-offset: 3px;
+}
+
+.home-section-panel[hidden] {
+  display: none;
+}
+
+.home-section-panel > h2 {
+  font-size: 2.25rem;
+  margin-top: 1.25rem;
+}
+
+.process-diagram {
+  margin: 1.5rem auto;
+  text-align: center;
+}
+
+.process-diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+
+.process-diagram figcaption {
+  margin-top: 0.6rem;
+  color: #555;
+  font-size: 0.92rem;
+}
+
+.process-diagram--workflow {
+  max-width: 440px;
+}
+
+.process-diagram--architecture {
+  max-width: 860px;
+}
+
+.home-info-card {
+  margin: 1.25rem 0;
+  padding: 1.35rem 1.5rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.home-info-card h3 {
+  margin: 0 0 0.8rem;
+  color: #4937a8;
+  font-size: 1.2rem;
+}
+
+.home-info-card p,
+.home-info-card li {
+  color: #444;
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+.home-info-card p {
+  margin: 0;
+}
+
+.home-info-card ol,
+.home-info-card ul {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.home-info-card li + li {
+  margin-top: 0.55rem;
+}
+
+.email-drafts-intro,
+.email-drafts-note {
+  margin: 0 0 1rem !important;
+}
+
+.email-draft {
+  margin: 0.65rem 0;
+  border: 1px solid #dfe3ed;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.email-draft summary {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.8rem 1rem;
+  cursor: pointer;
+  color: #342b73;
+}
+
+.email-draft summary span {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.email-draft summary small {
+  color: #555;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.email-draft[open] summary {
+  border-bottom: 1px solid #e6e8ef;
+}
+
+.email-draft-body {
+  padding: 0.9rem 1rem 1rem;
+}
+
+.email-draft-body p {
+  margin: 0 0 0.8rem;
+  color: #444;
+  font-size: 0.97rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.email-draft-body p:last-child {
+  margin-bottom: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid #eceef3;
+}
+
+.email-draft code {
+  padding: 0.08rem 0.3rem;
+  border-radius: 4px;
+  background: #f1f3f8;
+  color: #4937a8;
+  font-size: 0.92em;
+}
+
+@media (max-width: 520px) {
+  .home-section-tabs {
+    gap: 0.45rem;
+  }
+
+  .home-section-tab {
+    flex: 1 1 auto;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .home-info-card {
+    padding: 1.1rem;
+  }
 }
 
 /* Animated ducks */

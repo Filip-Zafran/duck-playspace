@@ -307,7 +307,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication active">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -318,6 +318,7 @@
         <a href="/poll" class="nav-link">Polls</a>
         <a href="/feedback" class="nav-link">Feedback</a>
         <a href="/communication" class="nav-link active">E-mails</a>
+        <a href="/are-you-free" class="nav-link">Are you Free</a>
         <a href="/quiz-editor/coc-2026" class="nav-link">Code of Conduct Quiz</a>
       </nav>
 
@@ -327,6 +328,12 @@
         <p>
           Manage your email communication with participants through the event lifecycle. Use these templates as guides for key communication moments.
         </p>
+
+        <section class="email-template-card" style="border-color:#10a2b8;background:#f2fcff;">
+          <div class="email-header"><div class="email-title">🗓️ Are you Free? Email &amp; Poll Creator</div><span class="email-stage">PERSONAL TRACKING</span></div>
+          <p>Build a date and time availability email with separately editable text, multiple date options, and a distinct “I can’t attend these dates” button. Each invitee gets a personal link, and submitted answers are stored against their participant email.</p>
+          <a class="btn-view-html" href="/are-you-free">Open Are you Free creator →</a>
+        </section>
 
         <section class="email-template-card" id="pollRecipientBuilder" style="border-color:#0b61d3;">
           <div class="email-header"><div class="email-title">Poll recipient builder</div><span class="email-stage">POLL TRACKING</span></div>
@@ -909,7 +916,7 @@
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Could not load poll tracking');
         trackedPollData = { pollId, ...data };
-        summary.textContent = `Responded: ${data.counts.responded} · Can’t attend: ${data.counts.cannot_attend} · No response: ${data.counts.no_response} · Email records: ${data.email_log.length}`;
+        summary.textContent = `Responded: ${data.counts.responded} · Can’t attend: ${data.counts.cannot_attend} · Awaiting response: ${data.counts.awaiting_response} · No response after deadline: ${data.counts.no_response} · Email records: ${data.email_log.length}`;
         renderTrackedPollRecipients();
       } catch (error) { summary.textContent = error.message; }
     }

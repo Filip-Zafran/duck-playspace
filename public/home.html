@@ -21,7 +21,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home active">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -29,10 +29,31 @@
       </header>
 
 <main class="content">
+        <section class="order-explainer" aria-labelledby="homeOrderTitle">
+          <h2 id="homeOrderTitle">The Order</h2>
+          <p><strong>The Order</strong> is one shared, fairness-based queue across all events. It decides who is considered next. Each event’s matching rules—such as group type, relationship style, age compatibility, and gender composition where applicable—filter the same queue. People who do not fit that event are skipped without changing their position.</p>
+          <ol>
+            <li>Scan The Order from the top and invite the highest-ranked people who fit the event’s group rules.</li>
+            <li>If someone declines, block them for 14 days from their decline and move them to the bottom.</li>
+            <li>If someone does not respond, send the scheduled reminder, then block them for 14 days from their response deadline and move them to the bottom.</li>
+            <li>If someone attends, block them for 30 days from the event date, then move them to the bottom.</li>
+          </ol>
+          <p class="order-explainer-note"><strong>Status:</strong> this is the intended fairness policy. The current Auto-Event Creator still builds queues in participant record order; The Order has not yet been implemented in matching.</p>
+        </section>
         <h2>Hello, <span class="highlight">Admin Duck!</span></h2>
         <p>
           Welcome to your cozy Play Space. This is where you manage events, create polls, and bring your flock together for unforgettable moments.
         </p>
+
+        <div class="home-section-tabs" role="tablist" aria-label="Home sections">
+          <button class="home-section-tab active" id="featuresTab" type="button" role="tab" aria-selected="true" aria-controls="featuresPanel" data-home-section="features">Features</button>
+          <button class="home-section-tab" id="processTab" type="button" role="tab" aria-selected="false" aria-controls="processPanel" data-home-section="process" tabindex="-1">Process</button>
+          <button class="home-section-tab" id="matchingAlgorithmTab" type="button" role="tab" aria-selected="false" aria-controls="matchingAlgorithmPanel" data-home-section="matching-algorithm" tabindex="-1">Matching algorithm</button>
+          <button class="home-section-tab" id="feedbacksTab" type="button" role="tab" aria-selected="false" aria-controls="feedbacksPanel" data-home-section="feedbacks" tabindex="-1">Feedbacks</button>
+          <button class="home-section-tab" id="workflowDataTab" type="button" role="tab" aria-selected="false" aria-controls="workflowDataPanel" data-home-section="workflow-data" tabindex="-1">Workflow data</button>
+        </div>
+
+        <section class="home-section-panel" id="featuresPanel" role="tabpanel" aria-labelledby="featuresTab" data-home-panel="features">
 
         <!-- Active Polls Section -->
         <div id="activePollsSection" style="display: none; margin-top: 3rem; margin-bottom: 3rem;">
@@ -69,6 +90,11 @@
               <p style="margin:0 0 .8rem;color:#555;"><strong>To plan an event, go to Data → Event Planner.</strong> Browse the available participants, use the orientation filter, or create a custom event. Search and add people, assign primary places and backups, and review venue preferences and responsiveness information.</p>
               <a href="/events">Open Event Planner →</a>
             </article>
+            <article style="background:#fff;border:2px solid #6366f1;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#4f46e5;">Auto-Event Creator</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Create and control automation runs, pause them for manual work, record what you did, and resume later. Participant matching and email sending are added in later steps.</p>
+              <a href="/meetup-runs">Open Auto-Event Creator →</a>
+            </article>
             <article style="background:#fff;border:2px solid #14b8a6;border-radius:12px;padding:1.25rem;">
               <h4 style="margin:0 0 .5rem;color:#0f766e;">Upload results</h4>
               <p style="margin:0 0 .8rem;color:#555;">Choose one existing event and either upload a complete Yes/No file or enter three email lists: attended, responded No, and did not respond. Review before saving. No response stays unknown rather than being marked absent; date-attendance statistics are separate.</p>
@@ -90,8 +116,13 @@
             </article>
             <article style="background:#fff;border:2px solid #ec4899;border-radius:12px;padding:1.25rem;">
               <h4 style="margin:0 0 .5rem;color:#be185d;">E-mails</h4>
-              <p style="margin:0 0 .8rem;color:#555;">Use the communication guidance and email templates, edit or preview message HTML, and open the Poll recipient builder. Select a poll and recipient status, send the email using your email service, then record it as sent here. That record logs the chosen group, recipients, and time; it does not send or verify delivery.</p>
+              <p style="margin:0 0 .8rem;color:#555;">Use the communication guidance and email templates, edit or preview message HTML, open the Poll recipient builder, or create tracked “Are you Free” availability emails with personal response links. Sending stays in your email app.</p>
               <a href="/communication">Open E-mails →</a>
+            </article>
+            <article style="background:#fff;border:2px solid #10a2b8;border-radius:12px;padding:1.25rem;">
+              <h4 style="margin:0 0 .5rem;color:#087e90;">Are you Free? Poll</h4>
+              <p style="margin:0 0 .8rem;color:#555;">Edit each email and page field, choose dates and time slots, select invitees from an event, then copy individual personalized email drafts. Responses and click activity are tracked using each participant’s email link.</p>
+              <a href="/are-you-free">Open Are you Free creator →</a>
             </article>
             <article style="background:#fff;border:2px solid #8b5cf6;border-radius:12px;padding:1.25rem;">
               <h4 style="margin:0 0 .5rem;color:#7c3aed;">Code of Conduct Quiz</h4>
@@ -108,25 +139,418 @@
           </article>
         </section>
 
-        <section style="margin-top:2rem;padding:1.5rem;background:linear-gradient(135deg,rgba(255,91,146,.1),rgba(74,144,226,.1));border-radius:12px;border:2px solid #d6d9e5;">
-          <h3 style="font-size:1.3rem;font-weight:900;margin:0 0 .8rem;color:#000;">🚀 A simple workflow</h3>
-          <ol style="margin:0;padding-left:1.4rem;color:#333;">
-            <li style="margin:.45rem 0;">Upload or update participant records in <strong>Data → Upload Data</strong>.</li>
-            <li style="margin:.45rem 0;">Review the groups, then plan the event in <strong>Data → Event Planner</strong>.</li>
-            <li style="margin:.45rem 0;">Create a scheduling poll in <strong>Comms → Polls</strong> and use <strong>Comms → E-mails</strong> to prepare messages and track poll follow-ups.</li>
-            <li style="margin:.45rem 0;">After the event, record each person as Yes or No in <strong>Data → Upload results</strong>.</li>
-            <li style="margin:.45rem 0;">Use <strong>Users Dashboard</strong> for event records, participation, and separate date outcomes.</li>
-          </ol>
-        </section>
 
         <div style="margin-top: 3rem; text-align: center;">
           <img src="images/Kinky Dee.png" alt="Kinky Dee" style="max-width: 100%; height: auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
         </div>
+        </section>
+
+        <section class="home-section-panel" id="processPanel" role="tabpanel" aria-labelledby="processTab" data-home-panel="process" hidden>
+          <h2>Event <span class="highlight">Process</span></h2>
+          <figure class="process-diagram process-diagram--workflow">
+            <img src="/images/dda-meetup-workflow.png" alt="DDA automated meetup workflow diagram">
+            <figcaption>DDA – Automated Meetup Workflow</figcaption>
+          </figure>
+          <p>Current outline for planning a meetup and communicating with participants. Email copy and some rules will be finalized later.</p>
+
+          <article class="home-info-card">
+            <h3>Development roadmap — build in this order</h3>
+            <p>Each phase depends on the decisions and foundation from earlier phases. Complete its deliverable before moving on; this is the implementation sequence, separate from the participant-facing event process below.</p>
+            <ol>
+              <li><strong>1. Freeze the business rules.</strong> Write the confirmed rules in one versioned specification: group eligibility, age calculation, votes, deadlines, emails, payment and dropout handling, venue gate, privacy, and admin controls. List unresolved copy and product choices separately. <em>Deliverable:</em> an agreed rulebook and numbered email inventory.</li>
+              <li><strong>2. Audit the current website.</strong> Map the existing Node/Express app, PostgreSQL schema, spreadsheet import, Event Planner, response links, quiz, and feedback pages. Identify what can be reused and what needs replacing. <em>Deliverable:</em> a gap list and a safe data migration outline.</li>
+              <li><strong>3. Design the database and run state machine.</strong> Define people, group runs, members and queue, invitations, votes, payments, venues, quiz attempts, feedback requests, consent, and append-only activity history. Specify valid transitions and unique/idempotency keys. <em>Deliverable:</em> schema and state-transition design approved before automation work.</li>
+              <li><strong>4. Implement consent and account lifecycle.</strong> Put the required agreement on the Email 1 date-selection form under the participant’s name and email, save its version and timestamp, support unsubscribe from future invitations, and handle profile/event-history deletion only after a separate request. <em>Deliverable:</em> consent and unsubscribe behavior enforced in the app; deletion requests are handled deliberately.</li>
+              <li><strong>5. Build admin import and run controls.</strong> Validate Excel uploads, preview errors and duplicates, let an admin start a run, and show its status, candidate queue, deadlines, and history. Add pause, manual completion logging, and resume controls now so later steps use them. <em>Deliverable:</em> an admin can create and safely control a run without sending anything.</li>
+              <li><strong>6. Build and verify strict group matching.</strong> Keep straight and queer group types separate. Straight requires four participants inferred as straight (man attracted only to women, or woman attracted only to men), with four men and four women; queer requires eight participants inferred as queer and has no gender split. Infer from Gender + Attracted To: same-gender, multiple-gender, or nonbinary attraction is queer. Missing or ambiguous combinations are not auto-classified. Match the Relationship Style field to a single group style (Monogamous or Polyamorous / ENM); “Open to both” candidates can join either style-specific group. Require the exact same set of selected intentions for all eight people. Expand each person’s preferred age range by four years at each end and require every member to fit every other member’s expanded range. <em>Deliverable:</em> explainable eligible groups and a queue that never mixes these strong filters.</li>
+              <li><strong>7. Build secure participant response pages.</strong> Create unique, expiring invitation links. Support multi-select availability, cannot-attend, selected-time accept/decline, and late responses. Save each action and timestamp in PostgreSQL; enforce each invitation’s deadline server-side. <em>Deliverable:</em> submitted choices reliably update the correct run and person.</li>
+              <li><strong>8. Integrate the email provider through Make.</strong> Define one authenticated app-to-Make request per email event and a callback for provider message ID, send result, bounce, and failure. Keep recipient eligibility and current state in the website/database. Add approved templates for Emails 1–11 and send logs. <em>Deliverable:</em> each email can be previewed, sent once, and traced to its trigger.</li>
+              <li><strong>9. Implement voting, timers, reminders, and replacements.</strong> Start Email 1’s 48-hour window at least three weeks before the event; send Email 9 reminders 12 hours before applicable response deadlines. Count Email 2 votes only before the original close. Choose a slot with at least four votes, breaking ties by earliest date/time; otherwise close the run and send Email 11. Offer Email 3’s fixed slot to one replacement at a time with a 24-hour deadline, advancing on decline or timeout. <em>Deliverable:</em> automated scheduling and replacement queue with safe retries.</li>
+              <li><strong>10. Add payment tracking for the manual pilot.</strong> Email 4 provides admin-approved payment instructions and starts the 24-hour deadline after the provider confirms sending. The admin records each payment or nonpayment; on timeout, Email 10 is queued, the seat is released, and Email 3 replacement invites resume. Stripe checkout and signed webhooks remain later placeholders. <em>Deliverable:</em> payment state and group seats stay aligned without taking payments in the app. App-side work is in place; final email copy and Make setup remain pending.</li>
+              <li><strong>11. Add the venue admin gate and access quiz.</strong> Once all eight have paid, show the group’s venue preference tally. Keep booking manual; require the admin to record the confirmed venue before automation continues. Queue Email 5 and gate the full address behind each participant’s 100% Code of Conduct quiz, with retakes. <em>Deliverable:</em> app-side venue recording and quiz-gated address access are in place; final Email 5 copy and Make setup remain pending.</li>
+              <li><strong>12. Add event-day and follow-up features.</strong> Schedule Email 6 for 24 hours before the event, Email 7 for event day, and Email 8 for the next day. Capture each person’s feedback request. Keep DDA statistics and two-person feedback as placeholders until rules are defined; keep the Treasure Hunt page as a placeholder. <em>Deliverable:</em> app-side scheduling and participant request capture are in place; final email copy and Make setup remain pending.</li>
+              <li><strong>13. Add operational recovery and visibility.</strong> Provide a per-run timeline of sends, answers/nonanswers, deadlines, payment and webhook changes, quiz attempts, admin actions, and pauses/resumes. Add alerting and retry paths for Make/provider failures, bounced mail, and stuck runs. <em>Deliverable:</em> an admin can see what happened and resume without duplicate sends or charges. App-side health counters, overdue-item flags, delivery history, and retry controls are in place; Make-side failure alerts and idempotent event handling remain to configure.</li>
+              <li><strong>14. Validate scenarios, then pilot.</strong> Before launch, walk through normal completion and decline, timeout, tie, fewer-than-four-votes, late vote, replacement timeout, payment failure, duplicate webhook, venue pause, quiz retake, unsubscribe, and manual resume scenarios. Run a small pilot, review its audit trail, fix gaps, then increase volume. <em>Deliverable:</em> documented acceptance results and a monitored first live run. Meetup API tests and smoke coverage are added, but need the separate test database and must be run before calling this step complete.</li>
+            </ol>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Confirmed decisions from planning</h3>
+            <ul>
+              <li>Use Make for the simpler pilot to send email and coordinate service calls. Keep PostgreSQL in the website as the source of truth for participants and group state.</li>
+              <li>There are two group types: straight (four men and four women) and queer (eight queer participants, no gender split shown). The Relationship Style field is Monogamous, Polyamorous / ENM, or Open to both. Each run has one style (mono or poly/ENM); Open to both participants are eligible for either style-specific run. The “What are you looking for?” field is multi-select (long-term relationship, casual dating, friends/social); all group members must have the exact same selected set. Use Gender + Attracted To as the source fields for straight/queer eligibility. Confirmed inference: straight means a man attracted only to women or a woman attracted only to men; queer includes same-gender, multiple-gender, or nonbinary attraction; missing or unrecognized values remain unknown and are excluded from automatic matching.</li>
+              <li>Each participant has an age and a preferred age range. Add four years to both ends; candidates must fit every participant’s expanded range.</li>
+              <li>Invitees can select multiple date/time options. Email 2 replacement votes count if received before the initial 48-hour voting window closes.</li>
+              <li>A date/time needs at least four votes. Break ties by choosing the earliest date/time. If none reaches four votes, fail the event and notify everyone invited to that run.</li>
+              <li>Invite replacements one at a time. Use Email 3 for selected-time replacement invitations and repeat the replacement process after a dropout or missed payment.</li>
+              <li>For the first pilot, payment collection and verification are manual. Email 4 gives the admin-approved instructions and starts a 24-hour deadline; the admin records payment status. Stripe, euro amount, and checkout are future placeholders. Venue booking is manual after all eight payments. Park is available only May through September.</li>
+              <li>Participants must tick “I agree” for matching/event coordination and essential event emails before submitting availability. Unsubscribe blocks future meetup invitations but keeps the current invitation and history. Profile and event-response data is deleted only on a separate request; payment records follow required accounting retention.</li>
+              <li>Every response, nonresponse, deadline, email outcome, payment, quiz attempt, feedback request, manual action, pause, and resume is recorded per participant/run.</li>
+              <li>Group statistics in early invitation emails stay based on the original group while replacements are being added. Refresh the confirmed group information after all eight participants have paid.</li>
+              <li>The admin can pause at any time, complete work manually, record it, and resume from that point.</li>
+              <li>The Task page is a Treasure hunt placeholder. Feedback placeholders are DDA statistics (“how many people liked you”) and individual feedback from two people.</li>
+            </ul>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Make.com connection for the pilot</h3>
+            <p>Make is the delivery bridge; the website and PostgreSQL remain responsible for matching, eligibility, deadlines, response state, and the audit history. Make has no direct database access. The app now has authenticated admin template APIs, a durable encrypted email outbox, an idempotency key for each send, and a signed app-to-Make request plus an authenticated result callback.</p>
+            <ol>
+              <li>Choose the email sender account/service used for participant messages and verify the sending domain and reply-to address. The existing site currently prepares/tracks emails; it does not yet send this meetup sequence automatically.</li>
+              <li>In Make, create a scenario with <strong>Webhooks → Custom webhook</strong> as its trigger. Check the incoming Bearer secret, then route <code>unsubscribe_notice</code> events to the admin notification at <code>duckdatingapps@gmail.com</code>; route participant email events to the email provider’s send module.</li>
+              <li>Configure <code>MAKE_EMAIL_WEBHOOK_URL</code> and <code>MAKE_EMAIL_WEBHOOK_SECRET</code> as server environment variables. Never put them in browser JavaScript or commit them to the repository. An optional <code>MAKE_EMAIL_CALLBACK_SECRET</code> can protect Make’s callback separately.</li>
+              <li>After sending, have Make call <code>POST /api/integrations/make/email-result</code> with the event ID, provider message ID, and sent/delivered/failed/bounced result. Use <code>Authorization: Bearer &lt;callback secret&gt;</code>. The app records the result; successful sends start the response deadline, while repeat callback events are handled idempotently.</li>
+              <li>Build and switch on one scenario at a time: first a test email to admins, then Emails 1–3, then Emails 4/9/10/11, then Emails 5–8. Route failed/bounced provider results and callback failures to an admin alert. Deduplicate by the app-provided <code>eventId</code> before sending, including manual retries. Don’t expose the Make webhook URL publicly.</li>
+              <li>For Steps 9–12, schedule Make to call <code>POST /api/integrations/make/process-meetup-deadlines</code> about once per minute with the same Bearer secret. The app re-checks deadlines, selects the time, advances replacements, and queues Emails 4–11 at their saved triggers when templates are approved; Make must not calculate group or voting decisions itself.</li>
+              <li>Test duplicate webhook deliveries, provider failures, paused runs, and retry behavior before live participant emails. Keep the website’s email log as the source of truth.</li>
+            </ol>
+            <p><strong>Other tools:</strong> keep the current Express website and PostgreSQL for app/state; Make for orchestration; an email delivery provider for sending; and the existing hosting provider for the app. No new spreadsheet or database service is needed. Payments stay manual in the pilot; add Stripe only after the email and run-state workflow is stable.</p>
+            <p><strong>Connection status:</strong> app-side email bridge and Step 9 deadline/replacement runner are implemented. Email templates 1–11 are seeded as drafts, so none can be sent until the exact copy is added and approved. Live Make delivery still needs the manual Make scenario, a chosen sender/provider connection, the webhook URL and server secrets. Payments remain manual; Stripe checkout is intentionally out of this pilot.</p>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Group and availability</h3>
+            <ol>
+              <li>Upload new participant data and review the import.</li>
+              <li>Create one of two group types. A straight group has four men and four women. A queer group has eight participants inferred as queer, with no gender composition rule. Use Gender + Attracted To as the source fields. The confirmed inference is: straight is a man attracted only to women or a woman attracted only to men; queer includes same-gender, multiple-gender, or nonbinary attraction. Missing or unrecognized values remain unknown and are excluded from automatic matching. In either type, assign one group style (Monogamous or Polyamorous / ENM); people selecting Open to both are eligible for either. Require the same exact multi-select intention set for all group members: long-term relationship, casual dating, and/or friends/social. Expand each person’s selected age range by four years at each end. For example, a selected range of 30–50 allows candidates aged 26–54. Each candidate must fit every participant’s expanded range.</li>
+              <li>Share aggregate group information using the actual shared relationship style and age range. For straight groups, share the 4 men + 4 women composition. For queer groups, do not list gender; say the group is queer-friendly. Keep the originally displayed stats unchanged as replacements arrive; refresh the confirmed group stats only after all eight participants have paid.</li>
+              <li>Start the first availability round at least three weeks before the planned meetup. Email 1 asks the initial eight people to select any dates and times that work or say they cannot attend. The response window is 48 hours.</li>
+              <li>Send a reminder 12 hours before an invitation deadline to people who have not responded.</li>
+              <li>When someone says they cannot attend, invite one replacement at a time with Email 2. New invitees can select multiple date/time options and have 24 hours to respond. Count their votes in the initial tally only if they arrive before the first 48-hour voting window closes.</li>
+              <li>At the close of the initial voting window, a slot needs at least four votes. Email 2 votes received before the 48-hour close count. If tied, choose the earliest chronological date and time. Initial invitees who did not respond are not asked to vote again.</li>
+              <li>If no date/time receives at least four votes, the event fails. Send Email 11 to everyone invited to that group run and close the run.</li>
+              <li>Use Email 3 to invite one replacement at a time to the selected date and time, with 24 hours to respond, until eight people accept. If a selected-time replacement does not respond or someone drops out, continue the replacement loop with Email 3. If someone does not pay by the deadline, send Email 10, release their seat, then continue with Email 3.</li>
+            </ol>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Payment and venue</h3>
+            <ol>
+              <li>Send Email 4 to each of the eight accepted participants, including replacements. Confirm the date/time and rough Berlin district, ask for a venue preference (bar, cafe, bouldering, or park from May through September), and give the admin-approved payment instructions. Payment is due within 24 hours and the admin records it as paid or unpaid. Stripe remains a future placeholder.</li>
+              <li>If payment misses the deadline, send Email 10, release that seat, and restart the Email 3 replacement loop.</li>
+              <li>After all eight have paid, show the admin the group’s venue preferences. Park is an option only for events from May through September.</li>
+              <li>The admin manually reserves the venue and records confirmation. The automated flow resumes after that step.</li>
+              <li>After the venue is confirmed, send Email 5. The participant must pass the Code of Conduct quiz with 100% to reveal the venue address. Retakes are allowed.</li>
+            </ol>
+          </article>
+
+          <article class="home-info-card email-drafts-card">
+            <h3>Emails</h3>
+            <p class="email-drafts-intro">Select an email to open its current draft. Bracketed values such as <code>[NAME]</code> are personalized fields to replace with participant, group, event, or admin-provided details. Copy is a starting point and can be finalized later.</p>
+
+            <details class="email-draft">
+              <summary><span><strong>1. Initial availability</strong><small>Invite the first eight people to choose dates or decline; 48-hour response window.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> You’re invited to a Duck Dating meetup — choose a date</p>
+                <p>Hi [NAME],</p>
+                <p>We’d love to invite you to a Duck Dating meetup. The group is planned for [EVENT_DATE_RANGE] and currently includes [GROUP_INFO].</p>
+                <p>Please choose every date and time that works for you by [RESPONSE_DEADLINE]. You have 48 hours to respond.</p>
+                <p>Choose dates and times: <code>[CHOOSE_DATES_LINK]</code></p>
+                <p>If you can’t join this meetup, let us know here: [CANT_ATTEND_LINK]</p>
+                <p>Before submitting date choices, the availability page will ask you to enter your name and email and tick the required agreement to use your information for matching and event coordination and to send essential event emails.</p>
+                <p>We’ll use the responses to choose a time. If no option gets at least four votes, we’ll let everyone invited know that this meetup couldn’t be scheduled.</p>
+                <p>See you soon,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>2. Replacement availability</strong><small>Ask one replacement at a time to select available options; 24-hour response window.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> A spot opened up — are you free for a Duck Dating meetup?</p>
+                <p>Hi [NAME],</p>
+                <p>A spot has opened up in a planned Duck Dating meetup, and we’d like to invite you. The group is [GROUP_INFO].</p>
+                <p>Please select every date and time that works for you by [RESPONSE_DEADLINE]. You have 24 hours to respond. Your availability can count toward the group’s time selection if it arrives before the original voting deadline, [ORIGINAL_VOTING_DEADLINE].</p>
+                <p>Choose dates and times: [CHOOSE_DATES_LINK]</p>
+                <p>If you can’t join, let us know: [CANT_ATTEND_LINK]</p>
+                <p>Before submitting your choices, the page will ask you to tick the required agreement for matching, event coordination, and essential event emails.</p>
+                <p>Best,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>3. Selected-time replacement</strong><small>Invite one replacement to the leading time slot; 24-hour response window.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Can you join us on [DATE] at [TIME]?</p>
+                <p>Hi [NAME],</p>
+                <p>We have a spot for you at a Duck Dating meetup on [DATE] at [TIME]. The group is [GROUP_INFO].</p>
+                <p>Please let us know by [RESPONSE_DEADLINE] (within 24 hours) whether you can make it.</p>
+                <p>Accept this date and time: [ACCEPT_LINK]</p>
+                <p>Can’t make it? Tell us here: [DECLINE_LINK]</p>
+                <p>We’ll offer the place to another person if you decline or don’t respond by the deadline.</p>
+                <p>Best,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>4. Confirmation and payment</strong><small>Confirm the date, rough district, venue preference, and manual payment deadline.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> You’re in — meetup details and payment due by [PAYMENT_DEADLINE]</p>
+                <p>Hi [NAME],</p>
+                <p>Your place is confirmed for [DATE] at [TIME]. We’re planning to meet in [DISTRICT]. The group is [GROUP_INFO].</p>
+                <p>Which kind of venue would you prefer? [VENUE_PREFERENCE_OPTIONS: bar, cafe, bouldering, or park when the event is May–September]</p>
+                <p>Please make the payment using these instructions: [PAYMENT_INSTRUCTIONS]. Payment is due by [PAYMENT_DEADLINE] (24 hours from this email).</p>
+                <p>Reply or use this link to confirm your venue preference: [VENUE_PREFERENCE_LINK]</p>
+                <p>Payment is being handled manually for this pilot. If it isn’t recorded by the deadline, we’ll need to release your place and invite someone else.</p>
+                <p>Best,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>5. Venue and event details</strong><small>Share event information and require a 100% Code of Conduct quiz pass to reveal the address.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Your meetup details for [DATE]</p>
+                <p>Hi [NAME],</p>
+                <p>We’re looking forward to seeing you on [DATE] at [TIME]. The venue is in [DISTRICT]. Your team colour is [TEAM_COLOUR].</p>
+                <p>What to expect: [WHAT_TO_EXPECT]. Please review our Code of Conduct and complete the short quiz before the event. You can retry until you get every answer right.</p>
+                <p>Open the quiz: [QUIZ_LINK]</p>
+                <p>After you score 100%, the quiz page will reveal the venue address. The address itself is not included in this email.</p>
+                <p>Event details: [EVENT_DETAILS]</p>
+                <p>See you there,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>6. 24-hour event reminder</strong><small>Remind confirmed participants about tomorrow’s event and their team colour.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Reminder: Duck Dating meetup tomorrow at [TIME]</p>
+                <p>Hi [NAME],</p>
+                <p>A quick reminder that your meetup is tomorrow, [DATE], at [TIME]. Your team colour is [TEAM_COLOUR].</p>
+                <p>Venue: [VENUE_NAME], [DISTRICT]. If you have passed the Code of Conduct quiz, open your quiz page to view the address: [QUIZ_LINK].</p>
+                <p>Please arrive by [ARRIVAL_TIME] and bring or wear [TEAM_COLOUR_INSTRUCTIONS]. What to expect: [WHAT_TO_EXPECT].</p>
+                <p>See you tomorrow,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>7. Event-day reminder</strong><small>Share the event-day activity, treasure hunt, and icebreaker reminders.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Today’s the day — see you at [TIME]</p>
+                <p>Hi [NAME],</p>
+                <p>Your Duck Dating meetup is today, [DATE], at [TIME]. Your team colour is [TEAM_COLOUR]. Venue: [VENUE_NAME], [DISTRICT]. Your quiz page has the address once you’ve passed: [QUIZ_LINK].</p>
+                <p>We’ll get started with [ICEBREAKER_DETAILS], then the teams will take on [TREASURE_HUNT_DETAILS]. Please arrive by [ARRIVAL_TIME].</p>
+                <p>Have fun and look out for one another. See you soon!<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>8. Next-day follow-up and feedback</strong><small>Ask how the event went and let each person request feedback individually.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Thanks for coming — how was your meetup?</p>
+                <p>Hi [NAME],</p>
+                <p>Thanks for joining us yesterday. We hope you had a good time. How was the event for you?</p>
+                <p>Share event feedback: [EVENT_FEEDBACK_LINK]</p>
+                <p>If you’d like personal feedback, you can choose either or both options on your private page: DDA statistic feedback ([DDA_STATISTIC_DESCRIPTION]) and individual feedback from two people ([INDIVIDUAL_FEEDBACK_DESCRIPTION]). These feedback details are still being defined.</p>
+                <p>Choose your feedback options: [PERSONAL_FEEDBACK_LINK]</p>
+                <p>Thanks again,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>9. 12-hour response reminder</strong><small>Remind an invitee who hasn’t answered that their response deadline is approaching.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Reminder: please reply by [RESPONSE_DEADLINE]</p>
+                <p>Hi [NAME],</p>
+                <p>This is a quick reminder that your invitation for [MEETUP_NAME] is still waiting for your response. Please reply by [RESPONSE_DEADLINE].</p>
+                <p>[RESPONSE_ACTION_INSTRUCTIONS: choose dates, accept or decline the selected time, or complete the requested action]</p>
+                <p>Your response link: [RESPONSE_LINK]</p>
+                <p>If you’ve already responded, thank you — you can ignore this reminder.</p>
+                <p>Best,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>10. Payment cancellation</strong><small>Tell a participant their unpaid place was released after the 24-hour deadline.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> Your place in [MEETUP_NAME] has been released</p>
+                <p>Hi [NAME],</p>
+                <p>We didn’t record your payment by the deadline, [PAYMENT_DEADLINE], so we’ve released your place for the meetup on [DATE] at [TIME]. We’ve now invited another person to take the spot.</p>
+                <p>If you believe this is a mistake, contact us at [CONTACT_EMAIL].</p>
+                <p>Thank you for understanding,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <details class="email-draft">
+              <summary><span><strong>11. Event failed</strong><small>Notify everyone invited when no date/time receives the required four votes.</small></span></summary>
+              <div class="email-draft-body">
+                <p><strong>Subject:</strong> We couldn’t find a date for [MEETUP_NAME]</p>
+                <p>Hi [NAME],</p>
+                <p>Unfortunately, none of the proposed dates for [MEETUP_NAME] received the four votes needed to choose a time, so this meetup won’t go ahead.</p>
+                <p>Thanks for taking the time to respond. We’ll keep your invitation preferences for future matching unless you ask us to delete your profile and event-response history.</p>
+                <p>We hope to see you at another event,<br>[TEAM_NAME]</p>
+                <p><code>[UNSUBSCRIBE_LINK]</code> — Unsubscribe from future meetup invitations</p>
+              </div>
+            </details>
+
+            <p class="email-drafts-note">These are editable draft messages. Replace every bracketed field before use. The unsubscribe link belongs at the bottom of every email; unsubscribing stops future meetup invitations but does not cancel current-event messages or delete records.</p>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Still to define before implementation</h3>
+            <ul>
+              <li>The final agreement/privacy notice wording and the request/review process for profile and event-history deletion.</li>
+              <li>Payment amount, currency configuration in Stripe, and final email wording/templates.</li>
+              <li>How the DDA feedback statistic is calculated and what the two-person individual feedback includes, including consent and visibility.</li>
+            </ul>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Recording and participant data</h3>
+            <p>Record each participant’s invitations, responses or nonresponses, selected dates, deadlines, payments, quiz attempts, and email delivery outcomes. Collect only data needed for matching and event operation, explain its use, provide consent and communication preferences, support access/correction/deletion requests, and set retention periods before launch. Keep required accounting records only as long as applicable rules require.</p>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Pause and manual work</h3>
+            <p>The admin can pause a group’s automation at any point and complete steps manually. For each manual action, record the step, affected participant(s), outcome, date/time, and admin. When the admin resumes the process, it continues from the recorded state and skips actions already completed, so it does not send duplicate emails or create duplicate payment requests.</p>
+          </article>
+          <figure class="process-diagram process-diagram--architecture">
+            <img src="/images/duck-playspace-architecture.png" alt="Duck Playspace technical architecture diagram">
+            <figcaption>duck playspace Technical architecture</figcaption>
+          </figure>
+        </section>
+
+        <section class="home-section-panel" id="matchingAlgorithmPanel" role="tabpanel" aria-labelledby="matchingAlgorithmTab" data-home-panel="matching-algorithm" hidden>
+          <h2>Matching <span class="highlight">algorithm</span></h2>
+          <p>Before building a new DDA meetup queue, the server first applies the event’s group type, relationship style, exact intention set, age compatibility, and (for straight groups) four men plus four women. It then checks prior event history so people who shared a relevant event are not placed together again.</p>
+          <article class="home-info-card">
+            <h3>DDA 8-person dating events — hard block</h3>
+            <p>Everyone marked as having attended the same DDA 8-person event is a conflict pair. The matcher will not put any such pair in the same future DDA group. After a run reaches Event complete, open its Meetup Runs record and mark each confirmed person as Attended, Did not attend, or Unknown. Only Attended creates a separation rule.</p>
+          </article>
+          <article class="home-info-card">
+            <h3>External group events — hard block for shared applicants</h3>
+            <p>When an event is marked External group, everyone recorded as invited/applied or attended is treated as part of that event’s participant pool. Any two people in the same external event are kept out of the same future DDA group. This includes applicants who did not ultimately attend, such as a large PolyFEst group application.</p>
+          </article>
+          <article class="home-info-card">
+            <h3>How to keep the history accurate</h3>
+            <ol>
+              <li>In Data → Users Dashboard → Event Records, classify each relevant historical event as <strong>DDA 8-person</strong> or <strong>External group</strong>. Existing records start as Other until an admin classifies them.</li>
+              <li>For future event imports, choose the event history category before saving. For a cancelled external group event, choose External group too; its saved applicants still count.</li>
+              <li>After each completed DDA meetup, record actual attendance in Meetup Runs. Unknown or unmarked attendance does not create a DDA exclusion.</li>
+              <li>Build the candidate queue. The initial eight and the replacement queue are checked against the separation rules. If the remaining eligible pool cannot form a safe group of eight, matching stops and reports that no compatible group was found.</li>
+            </ol>
+            <p><strong>Scope:</strong> external-event records create conflicts only within the same external event. The system does not block someone from every future event just because they attended one external event.</p>
+          </article>
+        </section>
+
+        <section class="home-section-panel" id="feedbacksPanel" role="tabpanel" aria-labelledby="feedbacksTab" data-home-panel="feedbacks" hidden>
+          <h2>Feedback<span class="highlight">s</span></h2>
+          <p>Participants can request feedback individually. Details, calculations, consent, and visibility will be defined later.</p>
+          <article class="home-info-card">
+            <h3>1. DDA statistic feedback</h3>
+            <p>Placeholder: how many people liked you.</p>
+          </article>
+          <article class="home-info-card">
+            <h3>2. Individual feedback from 2 people</h3>
+            <p>Placeholder: individual feedback from two people.</p>
+          </article>
+        </section>
+
+        <section class="home-section-panel" id="workflowDataPanel" role="tabpanel" aria-labelledby="workflowDataTab" data-home-panel="workflow-data" hidden>
+          <h2>Workflow <span class="highlight">data</span></h2>
+          <p>These are the records the website needs so the automation can show the current state and preserve a complete history for each person and meetup.</p>
+
+          <article class="home-info-card">
+            <h3>Approved database and run-state design — foundation applied</h3>
+            <p>PostgreSQL now stores runs, candidate membership, proposed time slots, hashed personal invitation links plus encrypted copies for scheduled reminders, response history, counted votes, activity history, agreement, future-invitation preferences, email template versions, and an encrypted, idempotent email outbox with provider status. Payment, venue, and quiz-per-run records remain for later implementation steps. Keep PostgreSQL as the source of truth; do not make Make or the browser decide workflow state. Use UTC <code>TIMESTAMPTZ</code> values for every deadline and event timestamp.</p>
+            <ul>
+              <li><strong>Participant identity:</strong> initially reference the existing <code>imported_data.id</code> as the stable participant key, while storing a normalized email snapshot on each run membership. Before relying on it, migration preflight must find and resolve duplicate/blank emails. Protect referenced profiles from deletion while active runs exist; keep current app imports working.</li>
+              <li><strong>Participant consent and invitations:</strong> the app records participant email, agreement version and text, timestamp, and source Email 1 poll or event run when availability is submitted. An import does not create consent. A separate preference record suppresses future invitations while preserving existing history. Profile/event-history deletion is only on a separate request and remains to be implemented. Automatic unsubscribe email notifications need the Make/email-provider connection; the site records preferences and run activity.</li>
+              <li><strong>Event run:</strong> one row per run for group type, assigned style (mono or poly/ENM), canonical exact intention set, status, target size 8, event timestamp, voting deadline, selected time, pause/resume state, and original/confirmed aggregate-stat snapshots.</li>
+              <li><strong>Run membership:</strong> one row per run/person for initial or replacement role, seat status, invitation round, response state/deadline, venue preference, and manual payment state. Enforce one active seat per person per run and never allow more than eight confirmed seats.</li>
+              <li><strong>Time slots and votes:</strong> store the proposed slots for the run, then store each submitted selection tied to its member and invitation. Preserve response history and submission timestamps; evaluate votes against the original 48-hour cutoff.</li>
+              <li><strong>Invitation and email outbox:</strong> one invitation attempt per recipient and round, with email number, sent/deadline timestamps, response, provider ID, and delivery status. A separate outbox row has a unique event key, pending/sending/sent/failed status, attempts, and last error. Manual sends are recorded too. A retry must reuse the same event key and not send twice.</li>
+              <li><strong>Manual payment:</strong> one current payment record per run member plus timestamped payment activity. Pilot method is manual; record pending/paid/cancelled, amount only if known, who recorded it, and when. No Stripe checkout or webhook in this design phase.</li>
+              <li><strong>Venue and quiz:</strong> store each member’s venue preference and the admin’s booking state/details. Keep the exact address server-side; release it only after the linked run member has a recorded 100% quiz pass. Keep quiz attempts linked to that member/run.</li>
+              <li><strong>Feedback and activity:</strong> store each member’s feedback request choice (details remain placeholders) and an append-only run activity log for responses, nonresponses, emails, payments, deadlines, venue actions, quiz passes, pause/resume, and admin actions.</li>
+            </ul>
+            <h4>Run states and transitions</h4>
+            <ol>
+              <li><strong>draft</strong> → <strong>voting_open</strong> when the admin starts the run and Email 1 is queued.</li>
+              <li><strong>voting_open</strong> → <strong>time_selected</strong> when the original voting window closes and a slot has at least four votes. If no slot reaches four, move to <strong>failed</strong> and queue Email 11.</li>
+              <li><strong>time_selected</strong> → <strong>filling_group</strong>; offer Email 3 to one replacement at a time until eight people accept. Email 2 is only a new-person availability invite during the original voting window.</li>
+              <li><strong>filling_group</strong> → <strong>payment_pending</strong> when eight seats are accepted and Email 4 is queued.</li>
+              <li><strong>payment_pending</strong> → <strong>venue_pending</strong> when all eight manual payments are recorded as paid. A missed deadline cancels that seat and returns the run to <strong>filling_group</strong> for an Email 3 replacement; the replacement then enters the manual payment step.</li>
+              <li><strong>venue_pending</strong> → <strong>venue_confirmed</strong> only after the admin records the manual booking. Then Email 5 and quiz-gated address access begin.</li>
+              <li><strong>venue_confirmed</strong> → <strong>event_ready</strong> → <strong>event_complete</strong> → <strong>follow_up</strong> → <strong>complete</strong> as event messages and feedback requests are recorded.</li>
+              <li>Any active state can be paused. Store <code>resume_status</code>; on resume, continue from that exact state after checking completed actions. Failed and cancelled runs are terminal; create a new run to restart.</li>
+            </ol>
+            <p><strong>Database safeguards:</strong> use foreign keys and transactions for state changes, unique constraints for run/person and outbox event keys, indexes on run status/deadline, and append-only activity records. Store a token hash for lookup and only a separately encrypted token for scheduled response links. Do not send sensitive profile fields or the hidden venue address through Make.</p>
+          </article>
+
+          <article class="home-info-card">
+            <h3>Core records</h3>
+            <ul>
+              <li><strong>People:</strong> stable person ID, name and contact details, age and preferred age bounds, gender, attracted-to values, inferred orientation eligibility (straight/queer/unknown), relationship style (mono/poly/ENM/open to both), exact selected intention set (long-term/casual/friends-social), venue preferences, consent state/version/timestamp, unsubscribe state/timestamp, and eligibility status.</li>
+              <li><strong>Meetup runs:</strong> run ID, group type, matching criteria, target size, status, current workflow step, selected date/time, response and payment deadlines, and whether automation is active or paused.</li>
+              <li><strong>Participants in a run:</strong> links each person to an event run and records their role (initial invitee or replacement), seat status, acceptance, payment state, and final participation state.</li>
+              <li><strong>Invitations and emails:</strong> participant, run, email number/type, recipient, sent time, deadline, provider message ID, delivery/bounce status, and response state. Record manually sent emails the same way, with the admin and manual-send timestamp.</li>
+              <li><strong>Availability votes:</strong> participant, run, selected date/time options, submission time, and whether a vote was received before the voting cutoff.</li>
+              <li><strong>Payments:</strong> participant and run, manual payment status and admin/timestamp for the pilot, payment instructions/reference if applicable, deadline, and cancellation state. Stripe reference, amount/currency, checkout, and webhook fields are reserved for later integration.</li>
+              <li><strong>Venue:</strong> each participant’s preference, the group tally, seasonal park eligibility, admin booking state, and confirmed venue details.</li>
+              <li><strong>Quiz and feedback:</strong> quiz attempts and score/pass status; each participant’s feedback request and selected feedback option.</li>
+              <li><strong>Consent and privacy:</strong> the required “I agree” state and timestamp, notice version, future-invitation unsubscribe timestamp, and any access, correction, export, or deletion request. Unsubscribe keeps profile and event-response history while suppressing future invitations. Delete/anonymize on a separate request; keep payment records only as long as required for accounting.</li>
+              <li><strong>Activity history:</strong> append-only timestamped record of sends, clicks, votes, timeouts, payment webhooks, admin changes, manual actions, pauses, and resumes.</li>
+            </ul>
+          </article>
+
+          <article class="home-info-card">
+            <h3>How pause and resume should work</h3>
+            <ol>
+              <li>Pause automation for one event run. The website keeps its current stage and deadlines visible; no new automated action is sent while paused.</li>
+              <li>The admin completes a step manually and records what happened, who it affected, and when. For emails, also record the email type and recipients; for payments or venue booking, record the resulting status and reference/details.</li>
+              <li>On resume, the system reads the saved status and activity history, checks deadlines and outstanding participants, then continues with the next incomplete step.</li>
+              <li>Before sending or charging, check whether that action is already recorded. This prevents duplicate emails or payment sessions after a manual step or a retry.</li>
+            </ol>
+          </article>
+        </section>
       </main>
     </div>
   </div>
 
   <script>
+    function showHomeSection(sectionName, updateHash = true) {
+      const validSections = new Set(['features', 'process', 'matching-algorithm', 'feedbacks', 'workflow-data']);
+      const section = validSections.has(sectionName) ? sectionName : 'features';
+
+      document.querySelectorAll('[data-home-section]').forEach(tab => {
+        const selected = tab.dataset.homeSection === section;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      document.querySelectorAll('[data-home-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.homePanel !== section;
+      });
+
+      if (updateHash && window.location.hash !== `#${section}`) {
+        history.replaceState(null, '', `#${section}`);
+      }
+    }
+
+    document.querySelectorAll('[data-home-section]').forEach((tab, index, tabs) => {
+      tab.addEventListener('click', () => showHomeSection(tab.dataset.homeSection));
+      tab.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const nextIndex = event.key === 'Home' ? 0
+          : event.key === 'End' ? tabs.length - 1
+            : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[nextIndex].focus();
+        showHomeSection(tabs[nextIndex].dataset.homeSection);
+      });
+    });
+
+    showHomeSection(window.location.hash.slice(1), false);
+
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       try {
         const response = await fetch('/logout', {
@@ -181,6 +605,15 @@
 
         activePolls.forEach(async poll => {
           try {
+            if (poll.is_availability_poll) {
+              const trackingResponse = await fetch(`/api/polls/${poll.id}/tracking`);
+              const tracking = trackingResponse.ok ? await trackingResponse.json() : { counts: {} };
+              const card = document.createElement('div');
+              card.style.cssText = 'background:white;border:2px solid #10a2b8;border-radius:12px;padding:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,.1);';
+              card.innerHTML = `<h4 style="margin-top:0;color:#087e90;font-size:1.1rem">${escapeHtml(poll.title)}</h4><p>Responded with dates: <strong>${tracking.counts.responded || 0}</strong> · Can’t attend: <strong>${tracking.counts.cannot_attend || 0}</strong> · Awaiting: <strong>${tracking.counts.awaiting_response || 0}</strong> · No response after deadline: <strong>${tracking.counts.no_response || 0}</strong></p><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><a href="/are-you-free?poll=${encodeURIComponent(poll.id)}" style="color:#087e90;font-weight:700;text-decoration:none">Open email creator &amp; tracking →</a><button type="button" onclick="closePoll('${poll.id}')" style="background:none;border:0;color:#e74c3c;font-weight:600;cursor:pointer">Close poll</button></div>`;
+              container.appendChild(card);
+              return;
+            }
             // Fetch vote details for this poll
             const votesResponse = await fetch(`/api/polls/${poll.id}/votes`);
             const votesData = votesResponse.ok ? await votesResponse.json() : { votes: [] };

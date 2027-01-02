@@ -232,7 +232,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data active">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data active">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -263,7 +263,7 @@
 
           <div class="file-info" id="fileInfo">
             <div class="file-name" id="fileName"></div>
-            <button class="upload-btn" id="uploadBtn">Upload File</button>
+            <button class="upload-btn" id="uploadBtn">Preview spreadsheet</button>
           </div>
 
           <div class="loading" id="loading">
@@ -276,6 +276,7 @@
           <div class="data-preview" id="dataPreview">
             <h3>Data Preview</h3>
             <p id="previewInfo"></p>
+            <div id="uploadIssues" style="margin-bottom:1rem;"></div>
             <div class="table-wrapper">
               <table class="data-table" id="dataTable">
                 <thead id="tableHead"></thead>
@@ -300,6 +301,7 @@
     const logoutBtn = document.getElementById('logoutBtn');
 
     let selectedFile = null;
+    let previewReady = false;
 
     // Upload area click
     uploadArea.addEventListener('click', () => fileInput.click());
@@ -337,6 +339,10 @@
       }
 
       selectedFile = file;
+      previewReady = false;
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = 'Preview spreadsheet';
+      dataPreview.classList.remove('show');
       fileName.textContent = `Selected: ${file.name}`;
       fileInfo.classList.add('show');
     }
@@ -347,16 +353,14 @@
         showStatus('Please select a file', 'error');
         return;
       }
-      if (!window.confirm(`Upload ${selectedFile.name}? New participants will be added, matching email addresses will be updated, and existing participants will be kept.`)) return;
-
+      if (previewReady && !window.confirm(`Import ${selectedFile.name}? New participants will be added, matching email addresses will be updated, and unchanged records will be skipped.`)) return;
       const formData = new FormData();
       formData.append('file', selectedFile);
-
       loading.classList.add('show');
       uploadBtn.disabled = true;
 
       try {
-        const response = await fetch('/api/upload-data', {
+        const response = await fetch(previewReady ? '/api/upload-data' : '/api/upload-data/preview', {
           method: 'POST',
           body: formData
         });
@@ -366,6 +370,28 @@
         loading.classList.remove('show');
 
         if (response.ok) {
+          if (!previewReady) {
+            previewReady = Boolean(data.canImport);
+            const issueEl = document.getElementById('uploadIssues');
+            const counts = `Rows: ${data.totalRows}. Existing email matches (will update): ${data.existingMatches}.`;
+            if (data.issues?.length) {
+              issueEl.innerHTML = `<strong>Resolve these issues before import:</strong><ul>${data.issues.map(issue => `<li>Row ${Number(issue.row)}: ${escapeHtml(issue.message)}</li>`).join('')}</ul>`;
+            } else {
+              issueEl.innerHTML = '<strong style="color:#047857">No missing, invalid, or duplicate emails found.</strong>';
+            }
+            displayDataPreview(data.preview, data.columns);
+            document.getElementById('previewInfo').textContent = `${counts} Review the first ${data.preview.length} rows below.`;
+            if (previewReady) {
+              uploadBtn.textContent = 'Confirm import';
+              showStatus('Review the preview, then choose Confirm import to write these changes.', 'success');
+            } else {
+              uploadBtn.textContent = 'Preview has issues';
+              uploadBtn.disabled = true;
+              showStatus('The spreadsheet has issues. Fix the file and select it again.', 'error');
+            }
+            if (previewReady) uploadBtn.disabled = false;
+            return;
+          }
           const message = `✅ Success! Total rows in file: ${data.totalRows} | Added: ${data.importedRows} | Updated: ${data.updatedRows || 0} | Skipped (unchanged): ${data.skippedRows}`;
           showStatus(message, 'success');
           displayDataPreview(data.preview, data.columns);
@@ -374,9 +400,7 @@
           selectedFile = null;
 
           // Redirect to Data page after 2 seconds to show the new data
-          setTimeout(() => {
-            window.location.href = '/data-filters';
-          }, 2000);
+          setTimeout(() => { window.location.href = '/data-filters'; }, 2000);
         } else {
           showStatus(`Error: ${data.error || 'Failed to upload file'}`, 'error');
         }
@@ -387,6 +411,12 @@
 
       uploadBtn.disabled = false;
     });
+
+    function escapeHtml(value) {
+      const el = document.createElement('span');
+      el.textContent = value ?? '';
+      return el.innerHTML;
+    }
 
     function showStatus(message, type) {
       statusMessage.textContent = message;

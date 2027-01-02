@@ -102,7 +102,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard active">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -169,6 +169,7 @@
               <p>Upload an event admin PDF, Excel file, or CSV. The file creates or updates the event, participation, and Date Stats. The default fee is €5 per participant and is marked paid. For Excel/CSV, use one row per participant; separate interest names with commas.</p>
               <form id="eventImportForm" onsubmit="prepareEventImport(event)">
                 <div class="filter-group"><label for="eventImportFile">Event file</label><input id="eventImportFile" class="input-field" type="file" accept=".pdf,.xlsx,.xls,.csv" required></div>
+                <div class="filter-group"><label for="eventImportCategory">Event history category</label><select id="eventImportCategory" class="input-field"><option value="other">Other event</option><option value="dda_group">DDA 8-person dating event</option><option value="external_group">External group event (applicants count)</option></select></div>
                 <button class="action-btn" type="submit" style="margin-top:12px">Review event data</button>
                 <button class="action-btn" type="button" onclick="downloadEventTemplate()" style="margin:12px 0 0 8px;background:#64748b">Download Excel/CSV template</button>
               </form>
@@ -182,6 +183,7 @@
                   <label>Event name<input id="failedEventName" class="input-field" maxlength="255" required></label>
                   <label>Date<input id="failedEventDate" class="input-field" type="date"></label>
                   <label>Event type<input id="failedEventType" class="input-field" list="eventTypeOptions" placeholder="Mono, Poly, Social…" maxlength="100" required><datalist id="eventTypeOptions"><option value="Mono"><option value="Poly"><option value="Mono + Poly"><option value="Social"><option value="Other"></datalist></label>
+                  <label>Event history category<select id="failedEventCategory" class="input-field"><option value="other">Other event</option><option value="dda_group">DDA 8-person dating event</option><option value="external_group">External group event (applicants count)</option></select></label>
                   <label>Clicked “Attend”<textarea id="failedEventYes" class="input-field" placeholder="person@example.com, one per line"></textarea></label>
                   <label>Clicked “Not attending”<textarea id="failedEventNo" class="input-field" placeholder="person@example.com, one per line"></textarea></label>
                   <div class="form-actions"><button class="action-btn" type="submit">Save failed event</button></div>
@@ -194,7 +196,7 @@
                 <table class="dashboard-table">
                   <thead>
                     <tr>
-                      <th>Event Name</th><th>Date</th><th>Type</th><th>Event status</th><th>Fee €</th><th>RSVP yes</th><th>RSVP no</th><th>Attended</th><th>Revenue €</th><th>Actions</th>
+                      <th>Event Name</th><th>Date</th><th>Type</th><th>Separation category</th><th>Event status</th><th>Fee €</th><th>RSVP yes</th><th>RSVP no</th><th>Attended</th><th>Revenue €</th><th>Actions</th>
                     </tr>
                   </thead>
                   <tbody id="eventsBody"></tbody>
@@ -381,7 +383,7 @@
         if (!response.ok) throw new Error(result.error || 'Could not read this event file.');
         eventImportPreview = result;
         const revenue = Number(result.expectedRevenue || 0).toFixed(2);
-        preview.innerHTML = `<strong>Ready to save</strong><br>Event: ${escapeHtml(result.eventName)}<br>Date: ${escapeHtml(result.date || '-')}<br>Participants: ${result.participantCount}<br>Fee: €${Number(result.fee).toFixed(2)} per paid participant<br>Expected revenue: €${revenue}<br><small>Interest lists will update romantic/social likes given, received, and mutual matches.</small><br><button type="button" class="action-btn" onclick="confirmEventImport()" style="margin-top:10px">Confirm and save event</button> <button type="button" class="action-btn" onclick="cancelEventImport()" style="margin-top:10px;background:#64748b">Cancel</button>`;
+        preview.innerHTML = `<strong>Ready to save</strong><br>Event: ${escapeHtml(result.eventName)}<br>Date: ${escapeHtml(result.date || '-')}<br>Participants: ${result.participantCount}<br>Fee: €${Number(result.fee).toFixed(2)} per paid participant<br>Expected revenue: €${revenue}<br><small>Choose the separation category above before saving. External group event applicants will be separated, even if they did not attend.</small><br><button type="button" class="action-btn" onclick="confirmEventImport()" style="margin-top:10px">Confirm and save event</button> <button type="button" class="action-btn" onclick="cancelEventImport()" style="margin-top:10px;background:#64748b">Cancel</button>`;
       } catch (error) {
         eventImportPreview = null;
         preview.textContent = error.message;
@@ -393,6 +395,7 @@
       const name = document.getElementById('failedEventName').value.trim();
       const date = document.getElementById('failedEventDate').value;
       const eventType = document.getElementById('failedEventType').value.trim();
+      const eventCategory = document.getElementById('failedEventCategory').value;
       const attendingEmails = document.getElementById('failedEventYes').value;
       const notAttendingEmails = document.getElementById('failedEventNo').value;
       const message = document.getElementById('failedEventMessage');
@@ -401,7 +404,7 @@
       try {
         const response = await fetch('/api/events/failed', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, date: date || null, eventType, attendingEmails, notAttendingEmails })
+          body: JSON.stringify({ name, date: date || null, eventType, eventCategory, attendingEmails, notAttendingEmails })
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not save failed event.');
@@ -421,6 +424,7 @@
         const body = new FormData();
         body.append('file', file);
         body.append('commit', 'true');
+        body.append('eventCategory', document.getElementById('eventImportCategory').value);
         const response = await fetch('/api/events/import', { method: 'POST', body });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not save event data.');
@@ -434,6 +438,20 @@
     function cancelEventImport() {
       eventImportPreview = null;
       document.getElementById('eventImportPreview').classList.remove('active');
+    }
+
+    async function updateEventCategory(eventId, category, select) {
+      select.disabled = true;
+      try {
+        const response = await fetch(`/api/events/${eventId}/category`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not update event category.');
+        const event = allData.events.find(item => Number(item.id) === Number(eventId));
+        if (event) event.event_category = result.event_category;
+      } catch (error) {
+        alert(error.message);
+        await loadDashboard();
+      } finally { select.disabled = false; }
     }
 
     function downloadEventTemplate() {
@@ -707,7 +725,7 @@
         const attending = parts.filter(p => p.attended).length;
         const revenue = isFailed ? 0 : parts.filter(p => p.paid).reduce((total, p) => total + Number(p.amount || 0), 0);
         return `<tr>
-          <td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.date || '-')}</td><td>${escapeHtml(e.event_type || '-')}</td><td>${isFailed ? 'Failed' : 'Regular'}</td>
+          <td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.date || '-')}</td><td>${escapeHtml(e.event_type || '-')}</td><td><select aria-label="Separation category for ${escapeHtml(e.name)}" onchange="updateEventCategory(${Number(e.id)}, this.value, this)"><option value="other" ${e.event_category === 'other' ? 'selected' : ''}>Other</option><option value="dda_group" ${e.event_category === 'dda_group' ? 'selected' : ''}>DDA 8-person</option><option value="external_group" ${e.event_category === 'external_group' ? 'selected' : ''}>External group</option></select></td><td>${isFailed ? 'Failed' : 'Regular'}</td>
           <td>€${isFailed ? '0.00' : Number(e.participation_fee ?? 5).toFixed(2)}</td><td>${rsvpYes}</td><td>${rsvpNo}</td><td>${attending}</td><td>€${revenue.toFixed(2)}</td>
           <td><button class="action-btn" onclick="viewEvent(${Number(e.id)})">View</button> ${isFailed ? '' : `<button class="action-btn" onclick="editEventFee(${Number(e.id)})">Edit fee</button>`}</td>
         </tr>`;

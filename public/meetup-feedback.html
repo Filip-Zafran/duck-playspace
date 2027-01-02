@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meetup feedback preferences</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { background:#f7f8fb; color:#182033; font-family:Arial,sans-serif; margin:0; }
+    main { max-width:620px; margin:48px auto; padding:24px; }
+    .card { background:#fff; border:1px solid #e0e5ef; border-radius:16px; padding:28px; box-shadow:0 12px 30px #15213a0b; }
+    h1 { margin-top:0; font-size:26px; }
+    .option { display:flex; gap:12px; align-items:flex-start; border:1px solid #dfe5ef; border-radius:12px; padding:16px; margin:12px 0; }
+    .option input { margin-top:4px; }
+    button { border:0; border-radius:9px; padding:12px 18px; background:#3977f6; color:#fff; font-weight:700; cursor:pointer; }
+    #message { min-height:24px; color:#43536c; }
+    .muted { color:#65748b; line-height:1.55; }
+  </style>
+</head>
+<body>
+  <main><section class="card" id="card"><p class="muted">Loading your feedback options…</p></section></main>
+  <script>
+    const token = new URLSearchParams(location.search).get('token') || '';
+    const card = document.getElementById('card');
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    async function load() {
+      try {
+        const response = await fetch(`/api/meetup/feedback-request?token=${encodeURIComponent(token)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'This link is unavailable.');
+        const selected = new Set(data.options || []);
+        card.innerHTML = `<h1>How would you like feedback?</h1><p class="muted">${escapeHtml(data.runName)} · You can select either option, both, or neither. These are requests only; the feedback details will be defined later.</p><form id="feedbackForm"><label class="option"><input type="checkbox" name="options" value="dda_statistic" ${selected.has('dda_statistic') ? 'checked' : ''}><span><strong>DDA statistic feedback</strong><br><span class="muted">Placeholder: how many people liked you.</span></span></label><label class="option"><input type="checkbox" name="options" value="individual_two_people" ${selected.has('individual_two_people') ? 'checked' : ''}><span><strong>Individual feedback from two people</strong><br><span class="muted">Placeholder: details and consent rules to be defined.</span></span></label><p class="muted">You can change your choices by returning to this personal link.</p><button type="submit">Save my choices</button><p id="message" role="status"></p></form>`;
+        document.getElementById('feedbackForm').addEventListener('submit', async event => {
+          event.preventDefault();
+          const options = [...event.currentTarget.querySelectorAll('input[name="options"]:checked')].map(input => input.value);
+          const message = document.getElementById('message');
+          try {
+            const saved = await fetch('/api/meetup/feedback-request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ token, options }) });
+            const result = await saved.json();
+            if (!saved.ok) throw new Error(result.error || 'Could not save your choices.');
+            message.textContent = 'Your feedback choices have been saved.';
+          } catch (error) { message.textContent = error.message; }
+        });
+      } catch (error) { card.innerHTML = `<h1>Feedback link unavailable</h1><p class="muted">${escapeHtml(error.message)}</p>`; }
+    }
+    load();
+  </script>
+</body>
+</html>

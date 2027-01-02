@@ -390,6 +390,19 @@
     .gender-subgroup.collapsed {
       display: none;
     }
+    .orientation-subgroup {
+      margin: 0 0 10px 12px;
+      border-left: 2px solid #d8dce8;
+    }
+    .orientation-subgroup-title {
+      padding: 8px 10px;
+      cursor: pointer;
+      background: #f7f8fb;
+      color: #424a5a;
+      font-weight: 600;
+    }
+    .orientation-subgroup-title:hover { background: #eef0f6; }
+    .orientation-subgroup.collapsed { display: none; }
 
     .person-row {
       display: grid;
@@ -552,7 +565,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data active">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data active">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -658,7 +671,14 @@
       return groups;
     }
 
-    // Display groups with gender subgroups
+    function orientationGroup(person) {
+      const sexuality = String(person['Sexuality'] || '').trim().toLowerCase();
+      if (/\bstraight\b|\bheterosexual\b/.test(sexuality)) return 'Straight';
+      if (/\bqueer\b|\bgay\b|\blesbian\b|\bbi(?:sexual)?\b|\bpan(?:sexual)?\b/.test(sexuality)) return 'Queer / Gay / Bi / Pan';
+      return 'Not specified';
+    }
+
+    // Display each category with gender and orientation subgroups
     function displayGroups() {
       const groups = categorizeGroups();
       const container = document.getElementById('groupsContainer');
@@ -701,7 +721,7 @@
           byGender[gender].push(person);
         });
 
-        // Display each gender group sorted by age
+        // Display each gender group, then orientation groups sorted by age
         Object.entries(byGender).forEach(([gender, genderPeople]) => {
           const genderTitle = document.createElement('div');
           genderTitle.className = 'gender-subgroup-title';
@@ -727,14 +747,32 @@
             toggle.classList.toggle('collapsed');
           });
 
-          // Sort by age ascending
-          genderPeople.sort((a, b) => {
+          const orientationOrder = ['Straight', 'Queer / Gay / Bi / Pan', 'Not specified'];
+          const byOrientation = Object.fromEntries(orientationOrder.map(name => [name, []]));
+          genderPeople.forEach(person => byOrientation[orientationGroup(person)].push(person));
+
+          orientationOrder.forEach(orientation => {
+            const orientationPeople = byOrientation[orientation];
+            if (!orientationPeople.length) return;
+            const orientationTitle = document.createElement('div');
+            orientationTitle.className = 'orientation-subgroup-title';
+            orientationTitle.textContent = `${orientation} (${orientationPeople.length})`;
+            const orientationContent = document.createElement('div');
+            orientationContent.className = 'orientation-subgroup collapsed';
+            orientationTitle.addEventListener('click', event => {
+              event.stopPropagation();
+              orientationContent.classList.toggle('collapsed');
+            });
+            subgroup.appendChild(orientationTitle);
+            subgroup.appendChild(orientationContent);
+
+          orientationPeople.sort((a, b) => {
             const ageA = parseInt(a['Age'] || 0);
             const ageB = parseInt(b['Age'] || 0);
             return ageA - ageB;
           });
 
-          genderPeople.forEach((person, index) => {
+          orientationPeople.forEach((person, index) => {
             const row = document.createElement('div');
             row.className = 'person-row';
 
@@ -778,7 +816,8 @@
               <div>${mainIntention}</div>
             `;
 
-            subgroup.appendChild(row);
+            orientationContent.appendChild(row);
+          });
           });
 
           card.appendChild(subgroup);

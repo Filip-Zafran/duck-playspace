@@ -588,7 +588,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication active">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -599,6 +599,7 @@
         <a href="/poll" class="nav-link active">Polls</a>
         <a href="/feedback" class="nav-link">Feedback</a>
         <a href="/communication" class="nav-link">E-mails</a>
+        <a href="/are-you-free" class="nav-link">Are you Free</a>
         <a href="/quiz-editor/coc-2026" class="nav-link">Code of Conduct Quiz</a>
       </nav>
 
@@ -973,7 +974,7 @@
           return;
         }
 
-        let html = '<table class="polls-table"><thead><tr><th><input type="checkbox" id="selectAllPolls" onchange="toggleSelectAllPolls()"></th><th>Title</th><th>Created</th><th>Responses</th><th>Can’t attend</th><th>No response</th><th>Expected</th><th>Actions</th></tr></thead><tbody>';
+        let html = '<table class="polls-table"><thead><tr><th><input type="checkbox" id="selectAllPolls" onchange="toggleSelectAllPolls()"></th><th>Title</th><th>Created</th><th>Responses</th><th>Can’t attend</th><th>Awaiting response</th><th>No response after deadline</th><th>Expected</th><th>Actions</th></tr></thead><tbody>';
 
         polls.forEach(poll => {
           const createdDate = new Date(poll.created_at).toLocaleDateString();
@@ -986,12 +987,13 @@
               <td>${createdDate}</td>
               <td>${poll.counts.responded || 0}</td>
               <td>${poll.counts.cannot_attend || 0}</td>
+              <td>${poll.counts.awaiting_response || 0}</td>
               <td>${poll.counts.no_response || 0}</td>
               <td>${poll.expected}</td>
               <td>
                 <div class="poll-actions">
                   <button onclick="showPollTracking('${poll.id}')">Responses & Emails</button>
-                  <button onclick="window.open('/poll-results?token=${poll.id}', '_blank')">Results</button>
+                  ${poll.is_availability_poll ? `<button onclick="window.open('/are-you-free?poll=${poll.id}', '_blank')">Edit Are you Free</button>` : `<button onclick="window.open('/poll-results?token=${poll.id}', '_blank')">Results</button>`}
                   ${poll.timer_end ? `<button onclick="showExtendDeadlineModal('${poll.id}', '${poll.title}')">⏱️ Extend</button>` : ''}
                   <button class="danger" onclick="deletePoll('${poll.id}')">Delete</button>
                 </div>
@@ -1070,14 +1072,18 @@
         const overlay = document.createElement('div');
         overlay.className = 'modal-overlay';
         overlay.style.zIndex = '1200';
-        const statusLabel = {responded:'Responded',cannot_attend:'Can’t attend',no_response:'No response'};
-        const rows = data.invitees.map(person => `<tr><td>${escapePollText(person.name)}</td><td>${escapePollText(person.email)}</td><td>${statusLabel[person.status]}</td><td>${person.choices.map(choice => escapePollText(choice)).join(', ') || '—'}</td><td>${person.responded_at ? new Date(person.responded_at).toLocaleString() : '—'}</td></tr>`).join('');
-        overlay.innerHTML = `<div class="modal" style="max-width:1100px;width:95%;max-height:90vh;overflow:auto;"><h2>Poll response tracking</h2><p>Responded: <b>${data.counts.responded}</b> · Can’t attend: <b>${data.counts.cannot_attend}</b> · No response: <b>${data.counts.no_response}</b></p><p>Use this panel to prepare a recipient list for your email app. Sending stays manual; recording a send logs which recipients you selected.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0;"><label for="pollEmailStatus">Email recipients:</label><select id="pollEmailStatus"><option value="no_response">No response</option><option value="cannot_attend">Can’t attend</option><option value="responded">Responded</option><option value="all">All invitees</option></select><button type="button" id="copyPollEmails">Copy emails</button><button type="button" id="copyPollLinks">Copy personal poll links</button><button type="button" id="recordPollEmail">Record email as sent</button></div><div id="pollEmailFeedback" role="status" style="margin-bottom:10px;"></div><div style="overflow:auto"><table class="polls-table"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Choices</th><th>Submitted</th></tr></thead><tbody>${rows}</tbody></table></div><h3>Email history</h3><ul>${data.email_log.map(entry => `<li>${new Date(entry.recorded_at).toLocaleString()} — ${escapePollText(entry.status_filter)} (${entry.recipient_emails.length} recipients)</li>`).join('') || '<li>No emails recorded yet.</li>'}</ul><div class="modal-actions"><button class="btn-close" type="button">Close</button></div></div>`;
+        const statusLabel = {responded:'Responded',cannot_attend:'Can’t attend',no_response:data.availability_poll?'No response after deadline':'No response',awaiting_response:'Awaiting response'};
+        const rows = data.invitees.map(person => {
+          const clicks = person.actions.map(action => `${escapePollText(action.action_label)} · ${new Date(action.clicked_at).toLocaleString()}`).join('<br>') || '—';
+          const history = person.response_history.map(entry => `${entry.choices.map(escapePollText).join(', ') || '—'} · ${new Date(entry.submitted_at).toLocaleString()}`).join('<br>') || '—';
+          return `<tr><td>${escapePollText(person.name)}</td><td>${escapePollText(person.email)}</td><td>${statusLabel[person.status] || escapePollText(person.status)}</td><td>${person.choices.map(choice => escapePollText(choice)).join(', ') || '—'}</td><td>${clicks}</td><td>${history}</td><td>${person.responded_at ? new Date(person.responded_at).toLocaleString() : '—'}</td></tr>`;
+        }).join('');
+        overlay.innerHTML = `<div class="modal" style="max-width:1250px;width:96%;max-height:90vh;overflow:auto;"><h2>Poll response tracking</h2><p>Responded: <b>${data.counts.responded}</b> · Can’t attend: <b>${data.counts.cannot_attend}</b> · Awaiting: <b>${data.counts.awaiting_response}</b> · No response after deadline: <b>${data.counts.no_response}</b></p><p>Button clicks, submitted choices, and each resubmitted answer are tied to the invitee’s participant email.</p><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0;"><label for="pollEmailStatus">Email recipients:</label><select id="pollEmailStatus"><option value="no_response">No response after deadline</option><option value="cannot_attend">Can’t attend</option><option value="responded">Responded</option><option value="all">All invitees</option></select><button type="button" id="copyPollEmails">Copy emails</button><button type="button" id="copyPollLinks">Copy personal poll links</button><button type="button" id="recordPollEmail">Record email as sent</button></div><div id="pollEmailFeedback" role="status" style="margin-bottom:10px;"></div><div style="overflow:auto"><table class="polls-table"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Current choices</th><th>Clicks</th><th>Submitted answer history</th><th>Latest submitted</th></tr></thead><tbody>${rows}</tbody></table></div><h3>Email history</h3><ul>${data.email_log.map(entry => `<li>${new Date(entry.recorded_at).toLocaleString()} — ${escapePollText(entry.status_filter)} (${entry.recipient_emails.length} recipients)</li>`).join('') || '<li>No emails recorded yet.</li>'}</ul><div class="modal-actions"><button class="btn-close" type="button">Close</button></div></div>`;
         document.body.appendChild(overlay);
         overlay.querySelector('.btn-close').onclick = () => overlay.remove();
         const getSelectedPeople = () => { const status = overlay.querySelector('#pollEmailStatus').value; return data.invitees.filter(person => status === 'all' || person.status === status); };
         overlay.querySelector('#copyPollEmails').onclick = async () => { await navigator.clipboard.writeText(getSelectedPeople().map(person => person.email).join(', ')); overlay.querySelector('#pollEmailFeedback').textContent = `${getSelectedPeople().length} recipient emails copied.`; };
-        overlay.querySelector('#copyPollLinks').onclick = async () => { await navigator.clipboard.writeText(getSelectedPeople().map(person => `${person.name} <${person.email}>: ${window.location.origin}/poll-vote?token=${pollId}&invite=${person.access_token}`).join('\n')); overlay.querySelector('#pollEmailFeedback').textContent = `${getSelectedPeople().length} personal links copied.`; };
+        overlay.querySelector('#copyPollLinks').onclick = async () => { await navigator.clipboard.writeText(getSelectedPeople().map(person => `${person.name} <${person.email}>: ${window.location.origin}${data.availability_poll?`/are-you-free-vote?pollId=${pollId}&invite=${person.access_token}`:`/poll-vote?token=${pollId}&invite=${person.access_token}`}`).join('\n')); overlay.querySelector('#pollEmailFeedback').textContent = `${getSelectedPeople().length} personal links copied.`; };
         overlay.querySelector('#recordPollEmail').onclick = async () => {
           const status_filter = overlay.querySelector('#pollEmailStatus').value;
           const saved = await fetch(`${API_BASE}/polls/${pollId}/email-log`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status_filter}) });

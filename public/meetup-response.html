@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meetup response</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f0e5;color:#182033;font:16px/1.5 Arial,Helvetica,sans-serif}.card{width:min(620px,calc(100% - 24px));margin:24px auto;background:#fff;border:1px solid #dfe5ef;border-radius:18px;padding:clamp(20px,5vw,36px);box-shadow:0 12px 40px #17255412}.brand{font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5246ad;font-size:.78rem}.title{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:.6rem 0}.muted{color:#64748b}.notice{background:#eff6ff;border-left:4px solid #4f46e5;border-radius:8px;padding:.8rem 1rem;margin:1.1rem 0}.slot-list{display:grid;gap:.65rem;margin:1.3rem 0}.slot{display:flex;align-items:flex-start;gap:.7rem;border:1px solid #dce2ed;border-radius:10px;padding:.8rem;cursor:pointer}.slot:has(input:checked){border-color:#5b63db;background:#f7f7ff}.slot input{margin-top:.25rem;accent-color:#5146b5}.identity{background:#f8fafc;border-radius:10px;padding:.8rem;margin:1rem 0}.consent{display:flex;align-items:flex-start;gap:.65rem;margin:1rem 0}.consent input{margin-top:.35rem;accent-color:#5146b5}.buttons{display:grid;gap:.65rem;margin-top:1.2rem}.button{font:inherit;font-weight:700;border:0;border-radius:9px;padding:.85rem 1rem;cursor:pointer;background:#5146b5;color:white}.button.secondary{background:#f2e9d8;color:#28234e;border:1px solid #d7cebe}.button:disabled{opacity:.55;cursor:not-allowed}.status{min-height:1.5rem;margin-top:1rem;font-weight:700}.status.error{color:#a12727}.footer{border-top:1px solid #e2e8f0;margin-top:2rem;padding-top:1rem;text-align:center;font-size:.9rem}.footer button{border:0;background:transparent;color:#4f46b5;text-decoration:underline;font:inherit;cursor:pointer}.hidden{display:none!important}.success{padding:2rem .4rem;text-align:center}.success h2{font-size:2rem}
+  </style>
+</head>
+<body><main class="card" id="app"><p>Loading your personal response…</p></main>
+<script>
+  const token = new URLSearchParams(location.search).get('token');
+  const directAction = new URLSearchParams(location.search).get('action');
+  const app = document.getElementById('app');
+  let state = null;
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const dateText = value => new Intl.DateTimeFormat(undefined,{dateStyle:'full',timeStyle:'short'}).format(new Date(value));
+  async function request(url, options = {}) {
+    const response = await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+    const result = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||'Something went wrong.');
+    return result;
+  }
+  async function load(){
+    if(!token){app.innerHTML='<div class="success"><h2>Personal link required</h2><p>Please use the response link from your invitation.</p></div>';return}
+    try { state = await request(`/api/meetup-response?token=${encodeURIComponent(token)}`); render(); if(directAction==='decline')setTimeout(()=>save(state.invitation.emailType==='email3'?'decline':'cannot_attend'),0);else if(directAction==='accept'&&state.invitation.emailType==='email3')setTimeout(()=>save('accept'),0); }
+    catch(error){ app.innerHTML=`<div class="success"><h2>Response link unavailable</h2><p>${esc(error.message)}</p></div>`; }
+  }
+  function render(){
+    const type=state.invitation.emailType, isFixed=type==='email3', late=state.isLate;
+    const title=isFixed?'Can you make this meetup?':'Choose the dates and times that work for you';
+    const slots=state.slots.map(slot=>`<label class="slot"><input type="checkbox" value="${Number(slot.id)}"><span>${esc(dateText(slot.slot_at))}</span></label>`).join('');
+    app.innerHTML=`<div class="brand">Duck Dating Apps · Meetup invitation</div><h1 class="title">${title}</h1><p class="muted">${esc(state.run.name)} · ${type==='email1'?'Email 1':type==='email2'?'Email 2':'Email 3'}</p><div class="notice">${late?`The response deadline passed on ${esc(dateText(state.invitation.deadlineAt))}. You can still send a reply for the record, but late date votes won’t change the tally.`:`Please respond by ${esc(dateText(state.invitation.deadlineAt))}.`}</div><div class="identity"><strong>Responding as ${esc(state.participant.name||state.participant.email)}</strong><br><span class="muted">${esc(state.participant.email)}</span></div>${isFixed?`<p><strong>Proposed date and time:</strong><br>${esc(state.slots[0]?dateText(state.slots[0].slot_at):'Date/time unavailable')}</p>`:`<p>Select every date and time that works for you.</p><div class="slot-list">${slots||'<p>No date/time options are available.</p>'}</div>`}${state.consentRequired?'<label class="consent"><input id="consentAccepted" type="checkbox"><span>I agree to use of my participant data for group matching and event coordination, and to receive essential event emails about this invitation and meetup.</span></label>':''}<div class="buttons">${isFixed?'<button class="button" id="yes">Yes, I can attend</button><button class="button secondary" id="no">I can’t attend</button>':'<button class="button" id="submit">Submit selected dates</button><button class="button secondary" id="no">I can’t attend these dates</button>'}</div><div class="status" id="status" role="status"></div><footer class="footer"><button type="button" id="unsubscribe">Unsubscribe from future meetup invitations</button><div class="muted">This changes future invitations only. Your current response and history remain unchanged.</div></footer>`;
+    if(isFixed){document.getElementById('yes').onclick=()=>save('accept');document.getElementById('no').onclick=()=>save('decline')}
+    else {document.getElementById('submit').onclick=()=>save('availability');document.getElementById('no').onclick=()=>save('cannot_attend');(state.selectedSlotIds||[]).forEach(id=>{const box=document.querySelector(`.slot input[value="${Number(id)}"]`);if(box)box.checked=true})}
+    document.getElementById('unsubscribe').onclick=unsubscribe;
+  }
+  async function save(action){
+    const status=document.getElementById('status');
+    const slotIds=action==='availability'?[...document.querySelectorAll('.slot input:checked')].map(box=>Number(box.value)):[];
+    if(action==='availability'&&!slotIds.length){status.textContent='Select at least one date/time option.';status.classList.add('error');return}
+    const consent=document.getElementById('consentAccepted');
+    if(action==='availability'&&state.consentRequired&&!consent?.checked){status.textContent='Please tick the agreement before submitting your date choices.';status.classList.add('error');return}
+    document.querySelectorAll('.button').forEach(button=>button.disabled=true);status.classList.remove('error');status.textContent='Saving your response…';
+    try{
+      const result=await request('/api/meetup-response',{method:'POST',body:JSON.stringify({token,action,slotIds,consentAccepted:Boolean(consent?.checked)})});
+      if(action==='cannot_attend'||action==='decline'){app.innerHTML='<div class="success"><div class="brand">Thank you</div><h2>Thanks for letting us know</h2><p>We won’t include you in this meetup. We’ll invite you next time.</p><footer class="footer"><button type="button" id="unsubscribe">Unsubscribe from future meetup invitations</button></footer></div>';document.getElementById('unsubscribe').onclick=unsubscribe;return}
+      status.textContent=result.message+(result.consentRecorded?' Your agreement has been recorded.':'');
+      if(result.isLate)status.classList.add('error');
+    }catch(error){status.textContent=error.message;status.classList.add('error');document.querySelectorAll('.button').forEach(button=>button.disabled=false)}
+  }
+  async function unsubscribe(){
+    const button=document.getElementById('unsubscribe');button.disabled=true;
+    try{const result=await request('/api/meetup-response/unsubscribe',{method:'POST',body:JSON.stringify({token})});button.textContent=result.message}
+    catch(error){button.disabled=false;const note=document.createElement('span');note.className='status error';note.textContent=error.message;button.parentElement.append(note)}
+  }
+  load();
+</script></main></body>
+</html>

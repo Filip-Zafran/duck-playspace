@@ -5,7 +5,11 @@
   "description": "Duck playspace with authentication",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test:api": "node --test test/are-you-free.api.test.js",
+    "test:meetup": "node --test test/meetup-workflow.api.test.js",
+    "test:e2e": "playwright test",
+    "test:smoke": "node test/smoke.js"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +23,8 @@
     "pg": "^8.21.0",
     "uuid": "^14.0.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

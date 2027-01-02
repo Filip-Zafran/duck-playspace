@@ -349,7 +349,7 @@
         </div>
         <nav class="primary-nav" aria-label="Main navigation">
           <a href="/home" class="primary-nav-link nav-home">Home</a>
-          <a href="/data-filters" class="primary-nav-link nav-data">Data</a>
+          <a href="/data-filters" class="primary-nav-link nav-data">Events</a>
           <a href="/communication" class="primary-nav-link nav-communication active">Comms</a>
           <a href="/dashboard" class="primary-nav-link nav-dashboard">Users Dashboard</a>
           <button id="logoutBtn" class="primary-nav-link primary-logout" type="button">Logout</button>
@@ -360,6 +360,7 @@
         <a href="/poll" class="nav-link">Polls</a>
         <a href="/feedback" class="nav-link">Feedback</a>
         <a href="/communication" class="nav-link">E-mails</a>
+        <a href="/are-you-free" class="nav-link">Are you Free</a>
         <a href="/quiz-editor/coc-2026" class="nav-link">Code of Conduct Quiz</a>
       </nav>
 
@@ -377,12 +378,14 @@
 
   <script>
     const QUIZ_ID = 'coc-2026';
+    const meetupToken = new URLSearchParams(location.search).get('meetupToken') || '';
     let voterToken = '';
     let quizData = null;
     let userAnswers = {};
 
     // Generate or retrieve voter token
     function getVoterToken() {
+      if (meetupToken) return meetupToken;
       let token = localStorage.getItem('quiz_voter_token');
       if (!token) {
         token = 'device_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
@@ -422,6 +425,12 @@
 
     async function loadCompletionData(progress) {
       if (!progress.completed) return null;
+      if (meetupToken) {
+        const response = await fetch(`/api/meetup/venue-access?token=${encodeURIComponent(meetupToken)}`);
+        if (!response.ok) return { blocked: true };
+        const meetup = await response.json();
+        return meetup.passed ? meetup : { blocked: true };
+      }
       const response = await fetch(`/api/quiz-completion/${QUIZ_ID}?voter_token=${voterToken}`);
       if (!response.ok) return null;
       return response.json();
@@ -440,6 +449,10 @@
     }
 
     function renderCompletionCard(container, completionData) {
+      if (meetupToken && completionData?.blocked) {
+        container.innerHTML = `<div class="completion-card"><div class="completion-title">Quiz complete, details unavailable</div><div class="completion-message">The event address could not be released for this link. Please contact the event team.</div></div>`;
+        return;
+      }
       let html = `
         <div class="completion-card">
           <div class="completion-icon">🎉</div>
