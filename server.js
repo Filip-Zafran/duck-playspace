@@ -14,6 +14,7 @@ import { QUIZ_ID, quizData } from './quiz-seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+const upload = multer({ storage: multer.memoryStorage() });
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
 const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'local-development-session-secret');
@@ -162,6 +163,122 @@ app.get('/poll', (req, res) => {
 app.get('/poll-vote', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'poll-vote.html'));
 });
+
+app.get('/ctrl-alt-date-response', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'ctrl-alt-date-response.html'));
+});
+
+app.get('/ctrl-alt-date-admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'ctrl-alt-date-admin.html'));
+});
+
+// Create personal YES/NO links for a Ctrl + Alt + Date email campaign.
+app.post('/api/ctrl-alt-date/campaigns', requireAuth, async (req, res) => {
+  const title = String(req.body?.title || 'Ctrl + Alt + Date RSVP').trim().slice(0, 255);
+  const invitees = req.body?.invitees;
+  if (!Array.isArray(invitees) || !invitees.length || invitees.length > 1000) {
+    return res.status(400).json({ error: 'Add between 1 and 1,000 invitees.' });
+  }
+  const cleanInvitees = invitees.map(person => ({
+    email: String(person?.email || '').trim().toLowerCase(),
+    name: String(person?.name || '').trim().slice(0, 255)
+  }));
+  if (cleanInvitees.some(person => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email))) {
+    return res.status(400).json({ error: 'Every invitee needs a valid email address.' });
+  }
+  if (new Set(cleanInvitees.map(person => person.email)).size !== cleanInvitees.length) {
+    return res.status(400).json({ error: 'Remove duplicate email addresses before creating the campaign.' });
+  }
+  const campaignId = uuidv4();
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('INSERT INTO ctrl_alt_date_campaigns (id, title) VALUES ($1, $2)', [campaignId, title]);
+    for (const person of cleanInvitees) {
+      await client.query(`INSERT INTO ctrl_alt_date_invitees (campaign_id, email, name, access_token)
+        VALUES ($1, $2, $3, $4)`, [campaignId, person.email, person.name || null, crypto.randomBytes(24).toString('hex')]);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+  const rows = await getPool().query('SELECT name, email, access_token FROM ctrl_alt_date_invitees WHERE campaign_id = $1 ORDER BY LOWER(name), LOWER(email)', [campaignId]);
+  const origin = `${req.protocol}://${req.get('host')}`;
+  res.json({
+    id: campaignId,
+    title,
+    invitees: rows.rows.map(person => {
+      const base = `${origin}/ctrl-alt-date-response?token=${encodeURIComponent(person.access_token)}`;
+      return { name: person.name || '', email: person.email, yes_url: `${base}&choice=yes`, no_url: `${base}&choice=no` };
+    }),
+    tracking_url: `${origin}/ctrl-alt-date-admin?campaign=${encodeURIComponent(campaignId)}`
+  });
+});
+
+app.post('/api/ctrl-alt-date/campaigns/upload', requireAuth, upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Choose the invitee spreadsheet first.' });
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const records = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+    const header = Object.keys(records[0] || {});
+    const emailKey = header.find(key => ['email', 'e-mail', 'email address'].includes(key.trim().toLowerCase()));
+    const nameKey = header.find(key => ['name', 'participant name', 'first name'].includes(key.trim().toLowerCase()));
+    if (!emailKey) return res.status(400).json({ error: 'The first worksheet needs an Email column.' });
+    const invitees = records.map(row => ({ email: String(row[emailKey] || '').trim().toLowerCase(), name: String(nameKey ? row[nameKey] : '').trim() })).filter(person => person.email);
+    const invalid = invitees.filter(person => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email));
+    if (!invitees.length || invitees.length > 1000 || invalid.length) return res.status(400).json({ error: 'The spreadsheet needs 1 to 1,000 invitees with valid email addresses.' });
+    if (new Set(invitees.map(person => person.email)).size !== invitees.length) return res.status(400).json({ error: 'The spreadsheet has duplicate email addresses.' });
+    const title = String(req.body?.title || 'Ctrl + Alt + Date RSVP').trim().slice(0, 255);
+    const campaignId = uuidv4();
+    const client = await getPool().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('INSERT INTO ctrl_alt_date_campaigns (id, title) VALUES ($1, $2)', [campaignId, title]);
+      for (const person of invitees) await client.query(`INSERT INTO ctrl_alt_date_invitees (campaign_id, email, name, access_token)
+        VALUES ($1, $2, $3, $4)`, [campaignId, person.email, person.name || null, crypto.randomBytes(24).toString('hex')]);
+      await client.query('COMMIT');
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
+    const rows = await getPool().query('SELECT name, email, access_token FROM ctrl_alt_date_invitees WHERE campaign_id = $1 ORDER BY LOWER(name), LOWER(email)', [campaignId]);
+    const origin = `${req.protocol}://${req.get('host')}`;
+    res.json({ id: campaignId, invitees: rows.rows.map(person => {
+      const base = `${origin}/ctrl-alt-date-response?token=${encodeURIComponent(person.access_token)}`;
+      return { name: person.name || '', email: person.email, yes_url: `${base}&choice=yes`, no_url: `${base}&choice=no` };
+    }), tracking_url: `${origin}/ctrl-alt-date-admin?campaign=${encodeURIComponent(campaignId)}` });
+  } catch (error) {
+    console.error('Could not create Ctrl + Alt + Date campaign from spreadsheet:', error);
+    res.status(400).json({ error: 'Could not read the spreadsheet. Use the first sheet with Name and Email columns.' });
+  }
+});
+
+app.get('/api/ctrl-alt-date/campaigns/:id/tracking', requireAuth, async (req, res) => {
+  const result = await getPool().query(`SELECT name, email, response, responded_at
+    FROM ctrl_alt_date_invitees WHERE campaign_id = $1 ORDER BY LOWER(name), LOWER(email)`, [req.params.id]);
+  if (!result.rows.length) {
+    const campaign = await getPool().query('SELECT id FROM ctrl_alt_date_campaigns WHERE id = $1', [req.params.id]);
+    if (!campaign.rows.length) return res.status(404).json({ error: 'Campaign not found.' });
+  }
+  const counts = { yes: 0, no: 0, no_response: 0 };
+  for (const person of result.rows) counts[person.response || 'no_response']++;
+  res.json({ invitees: result.rows, counts });
+});
+
+app.post('/api/ctrl-alt-date/respond', async (req, res) => {
+  const token = String(req.body?.token || '');
+  const choice = String(req.body?.choice || '').toLowerCase();
+  if (!/^[a-f0-9]{48}$/.test(token) || !['yes', 'no'].includes(choice)) {
+    return res.status(400).json({ error: 'This personal RSVP link is invalid.' });
+  }
+  const result = await getPool().query(`UPDATE ctrl_alt_date_invitees
+    SET response = $2, responded_at = NOW()
+    WHERE access_token = $1
+    RETURNING name`, [token, choice]);
+  if (!result.rows.length) return res.status(404).json({ error: 'This personal RSVP link is invalid.' });
+  res.json({ saved: true, name: result.rows[0].name || '' });
+});
+
 
 app.get('/poll-results', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'poll-results.html'));
@@ -340,7 +457,6 @@ app.post('/api/january-availability', async (req, res) => {
 });
 
 // ===== File Upload Config =====
-const upload = multer({ storage: multer.memoryStorage() });
 
 // ===== API: Polls =====
 

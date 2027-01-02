@@ -224,6 +224,29 @@ export async function initializeDatabase() {
     await pool.query(`CREATE INDEX IF NOT EXISTS poll_invitees_poll_status_idx ON poll_invitees(poll_id, responded_at)`);
 
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS ctrl_alt_date_campaigns (
+        id VARCHAR(36) PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS ctrl_alt_date_invitees (
+        id BIGSERIAL PRIMARY KEY,
+        campaign_id VARCHAR(36) NOT NULL REFERENCES ctrl_alt_date_campaigns(id) ON DELETE CASCADE,
+        email VARCHAR(255) NOT NULL,
+        name VARCHAR(255),
+        access_token VARCHAR(64) NOT NULL UNIQUE,
+        response VARCHAR(8) CHECK (response IN ('yes', 'no')),
+        responded_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        UNIQUE (campaign_id, email)
+      )
+    `);
+    await pool.query(`CREATE INDEX IF NOT EXISTS ctrl_alt_date_invitees_campaign_idx ON ctrl_alt_date_invitees(campaign_id, response)`);
+
+
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS poll_email_log (
         id BIGSERIAL PRIMARY KEY,
         poll_id VARCHAR(36) NOT NULL REFERENCES polls(id) ON DELETE CASCADE,

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ctrl + Alt + Date · RSVP</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#ffd84d;color:#171717;font:16px/1.6 Arial,sans-serif;padding:24px}.card{max-width:620px;margin:6vh auto;background:white;border:3px solid #171717;border-radius:24px;padding:clamp(24px,6vw,48px);box-shadow:8px 8px 0 #171717;text-align:center}.brand{font-weight:bold;letter-spacing:.08em;text-transform:uppercase;font-size:13px}.duck{font-size:48px;margin:12px}.title{font-size:clamp(30px,7vw,46px);line-height:1.1;margin:8px 0 16px}.box{margin:24px 0;padding:16px;background:#b9f3ff;border:3px solid #171717;border-radius:16px}.muted{color:#555}.error{color:#9e1d1d}
+  </style>
+</head>
+<body><main class="card" aria-live="polite"><div class="brand">Duck Dating Apps</div><div class="duck">🦆</div><h1 class="title" id="title">Saving your RSVP…</h1><p id="message">Thanks for taking the time to respond.</p><div class="box" id="notice">We’ll get back to you within 3 days.</div><p class="muted">Ctrl + Alt + Date · Poly Dating Meetup</p></main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token');
+  const choice = params.get('choice');
+  const title = document.getElementById('title');
+  const message = document.getElementById('message');
+  const notice = document.getElementById('notice');
+  async function save(){
+    if(!token || !['yes','no'].includes(choice)) throw new Error('Please use the personal Yes or No link in your invitation.');
+    const response = await fetch('/api/ctrl-alt-date/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,choice})});
+    const result = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||'We could not save your response.');
+    title.textContent='Thank you for voting!';
+    message.textContent=choice==='yes'?'Your YES response has been recorded. We’re glad you can join us!':'Your NO response has been recorded. Thanks for letting us know.';
+    notice.textContent='We’ll get back to you within 3 days.';
+  }
+  save().catch(error=>{title.textContent='Your response needs attention';message.textContent=error.message;message.classList.add('error');notice.textContent='Please check that you opened the personal link from your invitation.'});
+</script></body>
+</html>

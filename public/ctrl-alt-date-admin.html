@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ctrl + Alt + Date RSVP tracker</title><link rel="stylesheet" href="/styles.css">
+  <style>
+    main{max-width:1000px;margin:30px auto;padding:24px}.panel{background:#fff;border:1px solid #ddd;border-radius:14px;padding:22px;margin:18px 0}.field{width:100%;padding:12px;border:1px solid #aaa;border-radius:8px;font:inherit}textarea.field{min-height:180px}.button{padding:11px 16px;margin:8px 0;background:#171717;color:white;border:0;border-radius:8px;font:inherit;font-weight:bold;cursor:pointer}.muted{color:#666}.counts{display:flex;gap:12px;flex-wrap:wrap}.count{padding:12px 16px;background:#f4f4f4;border-radius:8px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}.status{min-height:24px;color:#444}.links{max-height:300px;overflow:auto;white-space:pre-wrap}
+  </style>
+</head>
+<body><main>
+  <h1>Ctrl + Alt + Date RSVP tracker</h1>
+  <p class="muted">Create personal YES/NO links from a two-column paste (Name, Email), then use the campaign report to see YES, NO, and no response.</p>
+  <section class="panel" id="createPanel">
+    <h2>Start a tracked email campaign</h2>
+    <label>Campaign name<input id="campaignTitle" class="field" value="Ctrl + Alt + Date · 17 January 2027"></label>
+    <p><label>Or create links directly from the supplied workbook<input id="workbook" class="field" type="file" accept=".xlsx,.xls,.csv"></label></p>
+    <button class="button" id="upload">Create links from workbook</button>
+    <p>Paste rows with a name and email separated by a comma or tab. A header row is okay.</p>
+    <textarea id="invitees" class="field" placeholder="Name,Email"></textarea>
+    <button class="button" id="create">Create personal links</button><div class="status" id="createStatus"></div>
+    <div id="created" hidden><h3>Personal email links</h3><p class="muted">Use the YES URL in the email’s <code>{{YES_URL}}</code> and the NO URL in <code>{{NO_URL}}</code> for the matching recipient.</p><div class="links" id="linkList"></div><p><a id="trackingLink">Open this campaign tracker</a></p></div>
+  </section>
+  <section class="panel" id="reportPanel" hidden>
+    <h2>Responses</h2><div class="counts" id="counts"></div><div id="people"></div>
+  </section>
+</main>
+<script>
+  const $=id=>document.getElementById(id);
+  async function api(url,options={}){const r=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed. Sign in to Duck Playspace and try again.');return d}
+  function parseRows(value){return value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map((line,index)=>{const cells=line.includes('\t')?line.split('\t'):line.split(',');if(index===0&&/email/i.test(cells[1]||''))return null;return{name:(cells[0]||'').trim(),email:(cells[1]||'').trim()}}).filter(Boolean)}
+  $('create').onclick=async()=>{const status=$('createStatus');status.textContent='Creating…';try{const result=await api('/api/ctrl-alt-date/campaigns',{method:'POST',body:JSON.stringify({title:$('campaignTitle').value,invitees:parseRows($('invitees').value)})});$('created').hidden=false;$('linkList').textContent=result.invitees.map(p=>`${p.name}\t${p.email}\nYES: ${p.yes_url}\nNO:  ${p.no_url}`).join('\n\n');$('trackingLink').href=result.tracking_url;$('trackingLink').textContent=result.tracking_url;status.textContent=`Created links for ${result.invitees.length} invitees.`}catch(e){status.textContent=e.message}};
+  $('upload').onclick=async()=>{const file=$('workbook').files[0];const status=$('createStatus');if(!file){status.textContent='Choose the workbook first.';return}status.textContent='Reading workbook…';try{const body=new FormData();body.append('file',file);body.append('title',$('campaignTitle').value);const r=await fetch('/api/ctrl-alt-date/campaigns/upload',{method:'POST',body});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.error||'Could not import workbook.');$('created').hidden=false;$('linkList').textContent=result.invitees.map(p=>`${p.name}\t${p.email}\nYES: ${p.yes_url}\nNO:  ${p.no_url}`).join('\n\n');$('trackingLink').href=result.tracking_url;$('trackingLink').textContent=result.tracking_url;status.textContent=`Created links for ${result.invitees.length} invitees.`}catch(e){status.textContent=e.message}};
+  async function loadReport(){const id=new URLSearchParams(location.search).get('campaign');if(!id)return;try{const result=await api(`/api/ctrl-alt-date/campaigns/${encodeURIComponent(id)}/tracking`);$('reportPanel').hidden=false;$('counts').innerHTML=Object.entries(result.counts).map(([k,v])=>`<div class="count"><strong>${v}</strong> ${k.replace('_',' ')}</div>`).join('');$('people').innerHTML=`<table><thead><tr><th>Name</th><th>Email</th><th>Response</th><th>Received</th></tr></thead><tbody>${result.invitees.map(p=>`<tr><td>${escapeHtml(p.name||'—')}</td><td>${escapeHtml(p.email)}</td><td>${escapeHtml((p.response||'No response').toUpperCase())}</td><td>${p.responded_at?new Date(p.responded_at).toLocaleString():'—'}</td></tr>`).join('')}</tbody></table>`}catch(e){$('reportPanel').hidden=false;$('reportPanel').textContent=e.message}}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  loadReport();
+</script></body>
+</html>
